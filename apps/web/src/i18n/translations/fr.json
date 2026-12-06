@@ -22845,5 +22845,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"]
+  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"],
+  "46184fd7b69f56b0": "Quota account",
+  "d75cca02b90a5463": "This T3 Code instance",
+  "47633117b16c080b": "Native Antigravity CLI account",
+  "b71053733efcde80": "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits."
 }

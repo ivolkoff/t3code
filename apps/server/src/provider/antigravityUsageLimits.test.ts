@@ -58,6 +58,8 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   readonly script: string;
   readonly version?: string | null;
   readonly signedIn?: boolean;
+  readonly quotaAccount?: "instance" | "native-cli";
+  readonly environment?: NodeJS.ProcessEnv;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -76,7 +78,8 @@ const probeWith = Effect.fn("probeWith")(function* (input: {
   const usage = yield* makeAntigravityUsageProbe({
     profileDirectory,
     authMethod: "oauth-personal",
-    environment: { PATH: "/usr/bin:/bin" },
+    environment: { PATH: "/usr/bin:/bin", ...input.environment },
+    ...(input.quotaAccount ? { quotaAccount: input.quotaAccount } : {}),
     executable: Effect.succeed({
       executablePath,
       version: input.version === undefined ? "1.5.22" : input.version,
@@ -127,7 +130,52 @@ describe("Antigravity usage limits", () => {
       }).pipe(Effect.scoped),
     );
 
+    it.effect("reads the native CLI account only when explicitly selected", () =>
+      Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) return;
+        const limits = yield* probeWith({
+          quotaAccount: "native-cli",
+          signedIn: false,
+          environment: {
+            HOME: "/host-home",
+            USERPROFILE: "/host-profile",
+            GEMINI_HOME: "/another-profile",
+            GOOGLE_API_KEY: "ambient-key",
+            AGY_ACP_FORCE_FILE_STORAGE: "1",
+          },
+          script: [
+            `[ "$1 $2" = "usage --json" ] || exit 9`,
+            `[ "$HOME" = /host-home ] && [ "$USERPROFILE" = /host-profile ] || exit 8`,
+            `[ -z "$GEMINI_HOME$GOOGLE_API_KEY$AGY_ACP_FORCE_FILE_STORAGE$SSH_CONNECTION" ] || exit 7`,
+            `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+          ].join("\n"),
+        });
+        expect(limits.unavailable).toBeUndefined();
+        expect(limits.windows).toHaveLength(3);
+        expect(limits.windows.find((window) => window.id === "gemini-weekly")).toMatchObject({
+          usedPercent: expect.closeTo(56.72, 2),
+          resetsAt: "2026-12-08T06:54:52.000Z",
+        });
+      }).pipe(Effect.scoped),
+    );
+
     it.effect.each([
+      {
+        name: "an instance without file-based sign-in",
+        signedIn: false,
+        script: `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+        expected: { reason: "unsupported", message: expect.stringContaining("file-based") },
+      },
+      {
+        name: "a signed-out native CLI account",
+        quotaAccount: "native-cli" as const,
+        signedIn: false,
+        script: "echo 'Error: Please sign in to view account usage.' >&2; exit 1",
+        expected: {
+          reason: "unsupported",
+          message: expect.stringContaining("native Antigravity CLI"),
+        },
+      },
       {
         name: "a runtime older than 1.5.22",
         version: "1.5.21",
@@ -155,10 +203,14 @@ describe("Antigravity usage limits", () => {
         script: `echo '{"status":"SUCCESS","command":{"name":"usage","data":{}}}'`,
         expected: { reason: "probeFailed" },
       },
-    ])("reports $name as unavailable", ({ script, version, expected }) =>
+    ])("reports $name as unavailable", ({ script, version, expected, ...options }) =>
       Effect.gen(function* () {
         if (yield* HostProcess.isWindows) return;
-        const limits = yield* probeWith({ script, ...(version === undefined ? {} : { version }) });
+        const limits = yield* probeWith({
+          script,
+          ...options,
+          ...(version === undefined ? {} : { version }),
+        });
         expect(limits.windows).toEqual([]);
         expect(limits.unavailable).toMatchObject(expected);
       }).pipe(Effect.scoped),
