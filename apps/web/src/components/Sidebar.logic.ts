@@ -2,6 +2,7 @@ import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
+import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { threadPullRequestSearchTerms } from "@t3tools/shared/threadPullRequests";
 import * as React from "react";
@@ -1110,11 +1111,6 @@ export function sidebarFolderExpansionKeys(group: {
   ];
 }
 
-/**
- * Boring sidebar folders. Folders follow `groups` order and threads keep their
- * input order. A project with no threads gets a folder only when `keepEmpty` says so.
- * A thread whose project is in no group has no folder and is left out.
- */
 export function groupSidebarThreadsByProject<
   TGroup extends {
     readonly memberProjectRefs: ReadonlyArray<{
@@ -1122,7 +1118,7 @@ export function groupSidebarThreadsByProject<
       readonly projectId: string;
     }>;
   },
-  TThread extends Pick<SidebarThreadSummary, "environmentId" | "projectId">,
+  TThread extends ThreadStatusInput & Pick<SidebarThreadSummary, "environmentId" | "projectId">,
 >(
   groups: readonly TGroup[],
   threads: readonly TThread[],
@@ -1137,6 +1133,11 @@ export function groupSidebarThreadsByProject<
   }
   for (const thread of threads) {
     folderByProject.get(`${thread.environmentId}:${thread.projectId}`)?.threads.push(thread);
+  }
+  for (const folder of folders) {
+    folder.threads.sort(
+      (left, right) => Number(isThreadWorking(left)) - Number(isThreadWorking(right)),
+    );
   }
   return folders.filter((folder) => folder.threads.length > 0 || keepEmpty(folder.group));
 }

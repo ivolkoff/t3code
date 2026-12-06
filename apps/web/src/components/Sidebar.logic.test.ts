@@ -1742,11 +1742,8 @@ describe("groupSidebarThreadsByProject", () => {
     const t3code = ProjectId.make("t3code");
     const t3codeRemote = ProjectId.make("t3code-remote");
     const fleet = ProjectId.make("fleet");
-    const thread = (id: string, environmentId: EnvironmentId, projectId: ProjectId) => ({
-      id,
-      environmentId,
-      projectId,
-    });
+    const thread = (id: string, environmentId: EnvironmentId, projectId: ProjectId) =>
+      makeThreadFixture({ id: ThreadId.make(id), environmentId, projectId, runtime: null });
     const groups = [
       {
         projectKey: "t3code",
@@ -1788,6 +1785,69 @@ describe("groupSidebarThreadsByProject", () => {
     expect(summarize((group) => group.projectKey === "fleet")).toEqual([
       { projectKey: "t3code", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
+    ]);
+  });
+
+  it("keeps ready threads above working threads within each project as their status changes", () => {
+    const groups = ["first", "second"].map((id) => ({
+      projectKey: id,
+      memberProjectRefs: [{ environmentId: localEnvironmentId, projectId: ProjectId.make(id) }],
+    }));
+    const running = {
+      status: "running" as const,
+      activeRunId: null,
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      providerName: "Codex",
+      lastError: null,
+      updatedAt: "2026-03-09T10:00:00.000Z",
+    };
+    const threads = (
+      [
+        ["second-running", "second", running],
+        ["first-running-new", "first", running],
+        ["first-done-new", "first", null],
+        ["second-done", "second", null],
+        ["first-running-old", "first", running],
+        ["first-done-old", "first", null],
+      ] as const
+    ).map(([id, projectId, runtime]) =>
+      makeThreadFixture({
+        id: ThreadId.make(id),
+        environmentId: localEnvironmentId,
+        projectId: ProjectId.make(projectId),
+        runtime,
+        latestRun:
+          runtime === null
+            ? makeLatestRun()
+            : { ...makeLatestRun(), status: "running", completedAt: null },
+      }),
+    );
+    const summarize = (rows: typeof threads) =>
+      groupSidebarThreadsByProject(groups, rows, () => false).map((folder) => ({
+        projectKey: folder.group.projectKey,
+        threads: folder.threads.map((thread) => thread.id),
+      }));
+
+    expect(summarize(threads)).toEqual([
+      {
+        projectKey: "first",
+        threads: ["first-done-new", "first-done-old", "first-running-new", "first-running-old"],
+      },
+      { projectKey: "second", threads: ["second-done", "second-running"] },
+    ]);
+    expect(
+      summarize(
+        threads.map((thread) => ({
+          ...thread,
+          runtime: thread.id === "first-done-new" ? running : null,
+        })),
+      ),
+    ).toEqual([
+      {
+        projectKey: "first",
+        threads: ["first-running-new", "first-running-old", "first-done-old", "first-done-new"],
+      },
+      { projectKey: "second", threads: ["second-running", "second-done"] },
     ]);
   });
 });
