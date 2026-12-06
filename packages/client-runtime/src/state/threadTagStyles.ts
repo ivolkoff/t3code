@@ -4,8 +4,7 @@ import {
   type ThreadTagStyle,
   threadTagKey,
 } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, type M, type Msg } from "gt-i18n";
 
 import { collectThreadTags } from "./threadTagFilter.ts";
 
@@ -57,19 +56,19 @@ export const THREAD_TAG_PALETTE: Record<
   },
 };
 
-const THREAD_TAG_COLOR_LABELS: Record<ThreadTagColor, string> = {
-  gray: msg("gray", { $context: "tag color" }),
-  red: msg("red", { $context: "tag color" }),
-  orange: msg("orange", { $context: "tag color" }),
-  amber: msg("amber", { $context: "tag color" }),
-  green: msg("green", { $context: "tag color" }),
-  teal: msg("teal", { $context: "tag color" }),
-  blue: msg("blue", { $context: "tag color" }),
-  violet: msg("violet", { $context: "tag color" }),
-  pink: msg("pink", { $context: "tag color" }),
+const THREAD_TAG_COLOR_LABELS: Record<ThreadTagColor, string | Msg> = {
+  gray: msg({ context: "tag color" })`gray`,
+  red: msg({ context: "tag color" })`red`,
+  orange: msg({ context: "tag color" })`orange`,
+  amber: msg({ context: "tag color" })`amber`,
+  green: msg({ context: "tag color" })`green`,
+  teal: msg({ context: "tag color" })`teal`,
+  blue: msg({ context: "tag color" })`blue`,
+  violet: msg({ context: "tag color" })`violet`,
+  pink: msg({ context: "tag color" })`pink`,
 };
 
-export const threadTagColorLabel = (color: ThreadTagColor, resolve: MFunctionType = mFallback) =>
+export const threadTagColorLabel = (color: ThreadTagColor, resolve: M = mFallback) =>
   resolve(THREAD_TAG_COLOR_LABELS[color]);
 
 const PRESET_THREAD_TAGS: ReadonlyArray<{

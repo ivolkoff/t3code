@@ -114,7 +114,7 @@ function ImportAgentSessionDialog({ projectRef }: { projectRef: ScopedProjectRef
     });
     setImporting(null);
     if (result._tag !== "Success") return;
-    if (!result.value.imported) toastManager.add({ type: "info", title: gt("Already in T3 Code") });
+    if (!result.value.imported) toastManager.add({ type: "info", title: gt`Already in T3 Code` });
     openThread(result.value.threadId);
   };
 
@@ -132,12 +132,10 @@ function ImportAgentSessionDialog({ projectRef }: { projectRef: ScopedProjectRef
           </DialogTitle>
           <DialogDescription>
             {project
-              ? gt("Continue a Claude Code, Codex or Pi conversation from {project} in T3 Code.", {
+              ? gt`Continue a Claude Code, Codex or Pi conversation from ${{
                   project: project.title,
-                })
-              : gt(
-                  "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
-                )}
+                }} in T3 Code.`
+              : gt`Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -161,8 +159,8 @@ function ImportAgentSessionDialog({ projectRef }: { projectRef: ScopedProjectRef
               <Input
                 size="sm"
                 type="search"
-                aria-label={gt("Filter conversations")}
-                placeholder={gt("Filter conversations")}
+                aria-label={gt`Filter conversations`}
+                placeholder={gt`Filter conversations`}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 spellCheck={false}
@@ -235,16 +233,16 @@ function SessionRow({
         <span className="truncate text-muted-foreground text-xs">
           {formatRelativeTimeLabel(session.lastActiveAt, undefined, messages)}
           {session.branch ? ` · ${session.branch}` : ""}
-          {session.threadDeleted ? ` · ${gt("Its T3 thread was deleted")}` : ""}
+          {session.threadDeleted ? ` · ${gt`Its T3 thread was deleted`}` : ""}
         </span>
       </div>
       {ownerThreadId !== null ? (
         <Button type="button" variant="outline" size="xs" onClick={() => onOpen(ownerThreadId)}>
-          {gt("Open", { $context: "verb, opens a thread" })}
+          {gt({ context: "verb, opens a thread" })`Open`}
         </Button>
       ) : session.threadDeleted ? null : (
         <Button type="button" size="xs" disabled={busy} onClick={onImport}>
-          {importing ? gt("Importing…") : gt("Import", { $context: "verb" })}
+          {importing ? gt`Importing…` : gt({ context: "verb" })`Import`}
         </Button>
       )}
     </div>

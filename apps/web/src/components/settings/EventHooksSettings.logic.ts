@@ -7,10 +7,8 @@ import { formatRelativeTimeLabel } from "../../timestampFormat";
 
 const formatDuration = (ms: number, resolve: MessageResolver) =>
   ms < 1_000
-    ? resolve(msg("{ms} ms", { ms, $context: "milliseconds, abbreviated" }))
-    : resolve(
-        msg("{seconds} s", { seconds: (ms / 1_000).toFixed(1), $context: "seconds, abbreviated" }),
-      );
+    ? resolve(msg({ context: "milliseconds, abbreviated" })`${{ ms }} ms`)
+    : resolve(msg({ context: "seconds, abbreviated" })`${{ seconds: (ms / 1_000).toFixed(1) }} s`);
 
 /** `nowMinute` is `useNowMinute()`: UTC truncated to the minute, without a zone suffix. */
 export function eventHookRunStatus(
@@ -24,10 +22,10 @@ export function eventHookRunStatus(
     outcome._tag === "TimedOut"
       ? resolve(msg("Timed out after 30 s"))
       : outcome._tag === "SpawnFailed"
-        ? resolve(msg("Failed to start", { $context: "a hook command did not start" }))
-        : `${outcome.code === null ? resolve(msg("Killed", { $context: "process was killed" })) : resolve(msg("exit {code}", { code: outcome.code, $context: "process exit code" }))} · ${formatDuration(run.durationMs, resolve)}`;
+        ? resolve(msg({ context: "a hook command did not start" })`Failed to start`)
+        : `${outcome.code === null ? resolve(msg({ context: "process was killed" })`Killed`) : resolve(msg({ context: "process exit code" })`exit ${{ code: outcome.code }}`)} · ${formatDuration(run.durationMs, resolve)}`;
   const parts = [
-    run.test ? resolve(msg("Test", { $context: "a test run of a hook" })) : null,
+    run.test ? resolve(msg({ context: "a test run of a hook" })`Test`) : null,
     result,
     formatRelativeTimeLabel(run.startedAt, nowMs, resolve),
   ];

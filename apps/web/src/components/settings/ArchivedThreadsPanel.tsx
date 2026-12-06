@@ -25,7 +25,7 @@ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsL
 import { useSearchableSetting } from "./settingsSearch";
 import { ProjectFavicon } from "../ProjectFavicon";
 
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -34,14 +34,14 @@ const ARCHIVE_ACTIONS = [
   {
     action: "unarchive",
     label: msg("Unarchive"),
-    threadLabel: msg("Unarchive {title}"),
+    threadLabel: ({ title }: { title: string }) => msg`Unarchive ${{ title }}`,
     failureTitle: msg("Failed to unarchive thread"),
     Icon: ArchiveX,
   },
   {
     action: "delete",
-    label: msg("Delete", { $context: "verb, deletes a thread" }),
-    threadLabel: msg("Delete {title}"),
+    label: msg({ context: "verb, deletes a thread" })`Delete`,
+    threadLabel: ({ title }: { title: string }) => msg`Delete ${{ title }}`,
     failureTitle: msg("Failed to delete thread"),
     Icon: Trash2Icon,
   },
@@ -211,7 +211,7 @@ export function ArchivedThreadsPanel() {
         description:
           error instanceof Error
             ? (thrownErrorMessage(error, resolveMessage) ?? error.message)
-            : gt("An error occurred."),
+            : gt`An error occurred.`,
       }),
     );
   };
@@ -255,13 +255,14 @@ export function ArchivedThreadsPanel() {
     const confirmed = await settlePromise(() =>
       localApi.dialogs.confirm(
         [
-          gt(
-            "Delete {count, plural, one {{count} archived thread} other {{count} archived threads}} in {label}?",
-            { count, label },
-          ),
-          gt(
-            "This permanently clears conversation history for these threads. Their worktrees are kept unless worktree cleanup on delete is on.",
-          ),
+          gt`Delete ${plural(
+            { count },
+            {
+              one: part`${{ count }} archived thread`,
+              other: part`${{ count }} archived threads`,
+            },
+          )} in ${{ label }}?`,
+          gt`This permanently clears conversation history for these threads. Their worktrees are kept unless worktree cleanup on delete is on.`,
         ].join("\n"),
         { variant: "destructive" },
       ),
@@ -285,7 +286,7 @@ export function ArchivedThreadsPanel() {
     refreshArchivedThreads();
     reportFailure(
       result._tag === "Failure" ? result : result.value.firstFailure,
-      gt("Failed to delete archived threads"),
+      gt`Failed to delete archived threads`,
     );
   };
 
@@ -322,7 +323,7 @@ export function ArchivedThreadsPanel() {
       if (clicked === "unarchive" || clicked === "delete")
         await handleThreadAction(clicked, thread);
     });
-    reportFailure(result, gt("Archived thread action failed"));
+    reportFailure(result, gt`Archived thread action failed`);
   };
 
   const renderRow = (thread: ArchivedThread) => {
@@ -360,7 +361,7 @@ export function ArchivedThreadsPanel() {
                     type="button"
                     variant={action === "delete" ? "destructive-outline" : "outline"}
                     size="icon-sm"
-                    aria-label={m(threadLabel, { title: thread.title })}
+                    aria-label={m(threadLabel({ title: thread.title }))}
                     disabled={pendingKeys.has(threadKey)}
                     onClick={() => void handleThreadAction(action, thread)}
                   />
@@ -392,16 +393,16 @@ export function ArchivedThreadsPanel() {
                   <ArchiveIcon className="size-3.5 text-muted-foreground" />
                 )}
                 {isLoadingArchive
-                  ? gt("Loading archived threads")
+                  ? gt`Loading archived threads`
                   : archiveError
-                    ? gt("Could not load archived threads")
-                    : gt("No archived threads")}
+                    ? gt`Could not load archived threads`
+                    : gt`No archived threads`}
               </span>
             }
             description={
               isLoadingArchive
-                ? gt("Checking connected environments.")
-                : (archiveError ?? gt("Archived threads will appear here."))
+                ? gt`Checking connected environments.`
+                : (archiveError ?? gt`Archived threads will appear here.`)
             }
           />
         </SettingsSection>
@@ -412,14 +413,23 @@ export function ArchivedThreadsPanel() {
             title={searchableSetting("archive").title}
           >
             <SettingsRow
-              title={gt("Delete all archived threads")}
-              description={gt(
-                "{threads, plural, one {{threads} thread} other {{threads} threads}} in {projects, plural, one {{projects} project} other {{projects} projects}}.",
-                { threads: archivedThreadCount, projects: archivedGroups.length },
-              )}
+              title={gt`Delete all archived threads`}
+              description={gt`${plural(
+                { threads: archivedThreadCount },
+                {
+                  one: part`${{ threads: archivedThreadCount }} thread`,
+                  other: part`${{ threads: archivedThreadCount }} threads`,
+                },
+              )} in ${plural(
+                { projects: archivedGroups.length },
+                {
+                  one: part`${{ projects: archivedGroups.length }} project`,
+                  other: part`${{ projects: archivedGroups.length }} projects`,
+                },
+              )}.`}
               control={deleteAllButton(
                 archivedGroups.flatMap((group) => group.threads),
-                gt("all projects"),
+                gt`all projects`,
               )}
             />
           </SettingsSection>

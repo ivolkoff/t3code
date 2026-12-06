@@ -13,8 +13,8 @@ import { SET_DOCK_ATTENTION_CHANNEL } from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 
 const GROUPS = [
-  ["attention", msg("Needs you", { $context: "Dock menu group of threads waiting for the user" })],
-  ["done", msg("Done", { $context: "Dock menu group of finished threads" })],
+  ["attention", msg({ context: "Dock menu group of threads waiting for the user" })`Needs you`],
+  ["done", msg({ context: "Dock menu group of finished threads" })`Done`],
 ] as const;
 
 export const installDockAttention = Effect.fn("desktop.ipc.installDockAttention")(function* () {

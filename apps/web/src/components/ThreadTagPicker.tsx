@@ -118,8 +118,8 @@ function ThreadTagPicker(props: { readonly target: ThreadTagPickerTarget }) {
     >
       <ComboboxPopup anchor={liveAnchor(anchor)} align="start" className="w-64">
         <ComboboxSearchInput
-          aria-label={gt("Search or create tag")}
-          placeholder={gt("Search or add tag")}
+          aria-label={gt`Search or create tag`}
+          placeholder={gt`Search or add tag`}
         />
         <ComboboxEmpty>
           <T>No tags yet.</T>

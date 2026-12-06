@@ -42,7 +42,7 @@ export function ThreadTagsPanel(props: {
   return (
     <ThreadDetailsSection
       headingId="thread-details-tags-heading"
-      title={gt("Tags")}
+      title={gt`Tags`}
       actions={
         <>
           {canOperate ? (
@@ -53,7 +53,7 @@ export function ThreadTagsPanel(props: {
                     size="icon-xs"
                     variant="ghost"
                     part="icon"
-                    aria-label={gt("Edit tags")}
+                    aria-label={gt`Edit tags`}
                     onClick={(event) => openThreadTagPicker(threadRef, event.currentTarget)}
                   >
                     <PlusIcon className="size-3.5" />
@@ -72,7 +72,7 @@ export function ThreadTagsPanel(props: {
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
-                  aria-label={gt("Manage tags")}
+                  aria-label={gt`Manage tags`}
                   onClick={() =>
                     void navigate({
                       to: "/settings/threads",
@@ -112,7 +112,7 @@ export function ThreadTagsPanel(props: {
               {canOperate ? (
                 <button
                   type="button"
-                  aria-label={gt("Remove tag {tag}", { tag })}
+                  aria-label={gt`Remove tag ${{ tag }}`}
                   className="-me-0.5 cursor-pointer rounded-sm opacity-70 hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   onClick={() => void setTag(threadRef, tag, false)}
                 >

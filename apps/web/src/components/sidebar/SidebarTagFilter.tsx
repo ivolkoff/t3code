@@ -1,4 +1,4 @@
-import { useGT } from "gt-react";
+import { plural, useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
 import { Badge } from "../ui/badge";
@@ -13,7 +13,7 @@ export function SidebarTagFilterBar(props: {
   return (
     <div className="flex min-w-0 items-center gap-1.5 px-2 text-xs text-sidebar-muted-foreground">
       <span className="shrink-0">
-        {gt("{count, plural, =1 {Tag} other {Tags}}", { count: props.active.length })}
+        {gt`${plural({ count: props.active.length }, { "=1": "Tag", other: "Tags" })}`}
       </span>
       <span className="flex min-w-0 items-center gap-1 overflow-hidden">
         {props.active.map((tag) => (
@@ -31,7 +31,7 @@ export function SidebarTagFilterBar(props: {
         type="button"
         size="icon-micro"
         variant="ghost-muted"
-        aria-label={gt("Clear tag filter")}
+        aria-label={gt`Clear tag filter`}
         onClick={props.onClear}
       >
         <XIcon className="size-3" />

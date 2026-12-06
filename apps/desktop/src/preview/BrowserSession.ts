@@ -1,6 +1,7 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import type { Certificate, Session, WebContents } from "electron";
 import {
+  app,
   BrowserWindow,
   session,
   systemPreferences,
@@ -26,6 +27,7 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { m } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
+import { resolveSpellCheckerLanguages } from "../window/SpellCheckerLanguages.ts";
 import {
   clientHintHeaders,
   type PreviewDeviceEmulation,
@@ -80,7 +82,7 @@ const externalProtocolPromptUrl = (rawUrl: string | undefined): string | null =>
 };
 
 // These hosts refuse or degrade on the app and Electron User-Agent tokens (Teams error page, Entra hides
-// passkeys, WhatsApp "use Chrome"). Rewriting it everywhere breaks Turnstile. Electron allows one listener per session.
+// passkeys, WhatsApp "use Chrome"). Strip them if a custom or unreduced UA still carries them.
 const CHROME_ONLY_URL_PREFIXES = [
   "https://teams.cloud.microsoft/",
   "https://teams.microsoft.com/",
@@ -112,6 +114,13 @@ export const lowEntropyClientHints = (
     "sec-ch-ua-platform": `"${platform === "darwin" ? "macOS" : platform === "win32" ? "Windows" : "Linux"}"`,
   };
 };
+
+/** Chrome's reduced User-Agent on this engine: Electron's own without its app and `Electron/` tokens. */
+export const chromeUserAgent = (nativeUserAgent: string, chromeVersion: string): string =>
+  nativeUserAgent.replace(
+    /\(KHTML, like Gecko\) .* Safari\/537\.36$/,
+    `(KHTML, like Gecko) Chrome/${Number.parseInt(chromeVersion, 10)}.0.0.0 Safari/537.36`,
+  );
 
 const isPotentiallyTrustworthy = (rawUrl: string): boolean => {
   try {
@@ -187,7 +196,7 @@ const CERTIFICATE_APPROVALS_FILE = "t3code-certificate-approvals.json";
 /** Server-chosen certificate names must not add lines or flood the prompt. */
 const promptCertificateName = (name: string): string => {
   const flat = name.replace(/\s+/g, " ").trim();
-  return flat.length > 120 ? `${flat.slice(0, 120)}…` : flat;
+  return flat.length > 120 ? `${flat.slice(0, 120).replace(/\p{Surrogate}$/u, "")}…` : flat;
 };
 
 const promptCertificateDate = (seconds: number): string =>
@@ -210,10 +219,10 @@ const mediaDeviceFor = (mediaType: string | undefined): MediaDevice | null =>
 // Whole sentences per device set, so each language can phrase them its own way.
 const mediaRequestMessage = (devices: ReadonlyArray<MediaDevice>, origin: string): string =>
   devices.length === 2
-    ? m(msg("{origin} wants to use your camera and microphone"), { origin })
+    ? m(msg`${{ origin }} wants to use your camera and microphone`)
     : devices[0] === "microphone"
-      ? m(msg("{origin} wants to use your microphone"), { origin })
-      : m(msg("{origin} wants to use your camera"), { origin });
+      ? m(msg`${{ origin }} wants to use your microphone`)
+      : m(msg`${{ origin }} wants to use your camera`);
 
 const mediaBlockedMessage = (devices: ReadonlyArray<MediaDevice>): string =>
   devices.length === 2
@@ -462,15 +471,13 @@ export const make = Effect.gen(function* BrowserSessionMake() {
       requester,
       {
         buttons: [
-          m(msg("Open", { $context: "button, opens a link in another app" })),
+          m(msg({ context: "button, opens a link in another app" })`Open`),
           m(msg("Cancel")),
         ],
-        message: m(msg("Open this {protocol} link?"), {
-          protocol: new URL(url).protocol.slice(0, -1),
-        }),
-        detail: m(msg("A page in the browser wants to open another application:\n\n{url}"), {
-          url: truncateForPrompt(url),
-        }),
+        message: m(msg`Open this ${{ protocol: new URL(url).protocol.slice(0, -1) }} link?`),
+        detail: m(msg`A page in the browser wants to open another application:
+
+${{ url: truncateForPrompt(url) }}`),
       },
       (answer) => callback(answer === true),
     );
@@ -603,19 +610,16 @@ export const make = Effect.gen(function* BrowserSessionMake() {
             defaultId: 1,
             cancelId: 1,
             signal: dismiss.signal,
-            message: m(msg("{host} has an untrusted certificate"), { host }),
+            message: m(msg`${{ host }} has an untrusted certificate`),
             detail: [
               m(reason),
               "",
-              m(msg("Issued to: {name}"), {
-                name: promptCertificateName(certificate.subjectName),
-              }),
-              m(msg("Issued by: {name}"), { name: promptCertificateName(certificate.issuerName) }),
-              m(msg("Valid: {start} – {end}"), {
-                start: promptCertificateDate(certificate.validStart),
-                end: promptCertificateDate(certificate.validExpiry),
-              }),
-              m(msg("Fingerprint: {fingerprint}"), { fingerprint: approval.fingerprint }),
+              m(msg`Issued to: ${{ name: promptCertificateName(certificate.subjectName) }}`),
+              m(msg`Issued by: ${{ name: promptCertificateName(certificate.issuerName) }}`),
+              m(
+                msg`Valid: ${{ start: promptCertificateDate(certificate.validStart) }} – ${{ end: promptCertificateDate(certificate.validExpiry) }}`,
+              ),
+              m(msg`Fingerprint: ${{ fingerprint: approval.fingerprint }}`),
               "",
               m(
                 msg(
@@ -636,7 +640,7 @@ export const make = Effect.gen(function* BrowserSessionMake() {
                     Effect.logWarning("Failed to save a certificate approval.", { cause }).pipe(
                       Effect.andThen(
                         electronDialog.showErrorBox(
-                          m(msg("Could not trust the certificate for {host}"), { host }),
+                          m(msg`Could not trust the certificate for ${{ host }}`),
                           m(
                             msg(
                               "T3 Code could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again.",
@@ -779,14 +783,34 @@ export const make = Effect.gen(function* BrowserSessionMake() {
     namespace?: BrowserSessionPartitionNamespace,
   ) {
     const partition = yield* getPartition(scope, persistent, namespace);
+    const preferredSystemLanguages = yield* electronApp.preferredSystemLanguages;
     return yield* SynchronizedRef.modifyEffect(sessionsRef, (sessions) => {
       const existing = sessions.get(partition);
       if (existing) return Effect.succeed([existing, sessions] as const);
       return Effect.try({
         try: () => {
+          // Sites refuse the app and Electron tokens. Workers read only the app-wide fallback, and a
+          // page whose workers disagree with it fails Turnstile (600010), so a session override can't
+          // do this. The app window's session follows the fallback too, so it is pinned first.
+          const nativeUserAgent = app.userAgentFallback;
+          const previewUserAgent = chromeUserAgent(nativeUserAgent, process.versions.chrome);
+          if (previewUserAgent !== nativeUserAgent) {
+            session.defaultSession.setUserAgent(nativeUserAgent);
+            app.userAgentFallback = previewUserAgent;
+          }
           const browserSession = session.fromPartition(partition);
           nativeUserAgents.set(browserSession, browserSession.getUserAgent());
           if (userAgentOverride) applyUserAgent(browserSession);
+          // Each session has its own dictionaries; the app window's follow the OS the same way.
+          if (platform !== "darwin") {
+            const spellCheckerLanguages = resolveSpellCheckerLanguages(
+              browserSession.getSpellCheckerLanguages(),
+              preferredSystemLanguages,
+              browserSession.availableSpellCheckerLanguages,
+            );
+            if (spellCheckerLanguages)
+              browserSession.setSpellCheckerLanguages(spellCheckerLanguages);
+          }
           // Location and clipboard decisions are remembered separately for each origin.
           const permissionDecisions = {
             "clipboard-read": new Map<string, boolean>(),
@@ -814,17 +838,15 @@ export const make = Effect.gen(function* BrowserSessionMake() {
               requester,
               {
                 buttons: [
-                  m(msg("Allow", { $context: "button, grants a site permission" })),
-                  m(msg("Block", { $context: "button, denies a site permission" })),
+                  m(msg({ context: "button, grants a site permission" })`Allow`),
+                  m(msg({ context: "button, denies a site permission" })`Block`),
                 ],
                 message:
                   permission === "geolocation"
-                    ? m(msg("{origin} wants to know your location"), {
-                        origin: truncateForPrompt(origin),
-                      })
-                    : m(msg("{origin} wants to see text and images copied to the clipboard"), {
-                        origin: truncateForPrompt(origin),
-                      }),
+                    ? m(msg`${{ origin: truncateForPrompt(origin) }} wants to know your location`)
+                    : m(
+                        msg`${{ origin: truncateForPrompt(origin) }} wants to see text and images copied to the clipboard`,
+                      ),
               },
               (answer) => {
                 if (answer !== undefined) decisions.set(origin, answer);
@@ -917,8 +939,8 @@ export const make = Effect.gen(function* BrowserSessionMake() {
               requester,
               {
                 buttons: [
-                  m(msg("Allow", { $context: "button, grants a site permission" })),
-                  m(msg("Block", { $context: "button, denies a site permission" })),
+                  m(msg({ context: "button, grants a site permission" })`Allow`),
+                  m(msg({ context: "button, denies a site permission" })`Block`),
                 ],
                 message: mediaRequestMessage(undecided, truncateForPrompt(origin)),
               },
@@ -931,7 +953,6 @@ export const make = Effect.gen(function* BrowserSessionMake() {
               },
             );
           };
-          // Rewriting Electron's native User-Agent makes Turnstile fail integrity checks with error 600010.
           browserSession.setPermissionRequestHandler(
             (webContents, permission, callback, details) => {
               if (permission === "openExternal") {
@@ -997,11 +1018,11 @@ export const make = Effect.gen(function* BrowserSessionMake() {
               let changed = false;
               const userAgentHeader = headerName("user-agent");
               if (userAgentHeader !== undefined && isChromeOnlyUrl(url)) {
-                headers[userAgentHeader] = headers[userAgentHeader]!.replace(
-                  APP_USER_AGENT_TOKENS,
-                  "",
-                );
-                changed = true;
+                const stripped = headers[userAgentHeader]!.replace(APP_USER_AGENT_TOKENS, "");
+                if (stripped !== headers[userAgentHeader]) {
+                  headers[userAgentHeader] = stripped;
+                  changed = true;
+                }
               }
               // Navigations take the session User-Agent, which carries no Client Hints.
               if (

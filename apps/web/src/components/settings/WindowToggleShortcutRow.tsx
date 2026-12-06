@@ -92,7 +92,7 @@ function WindowToggleShortcutSetting() {
       .checkSnapShotShortcut(shortcut)
       .catch((cause: unknown): DesktopSnapShotShortcutAvailability => ({
         available: false,
-        message: cause instanceof Error ? cause.message : gt("Could not check this shortcut."),
+        message: cause instanceof Error ? cause.message : gt`Could not check this shortcut.`,
       }));
     if (checkId === checkIdRef.current) setCheck({ status: "checked", shortcut, availability });
   };
@@ -102,7 +102,7 @@ function WindowToggleShortcutSetting() {
     disabled: saving,
     // Modifier pairs need SnapShot's native helper; Electron's global shortcuts can't hold them.
     allowModifierPairs: false,
-    name: gt("show/hide shortcut"),
+    name: gt`show/hide shortcut`,
     onStart: () => {
       checkIdRef.current++;
       setError(null);
@@ -121,7 +121,7 @@ function WindowToggleShortcutSetting() {
     const saved = await updateClientSettings({ windowToggleShortcut }).then(
       () => true,
       (cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : gt("Could not save the shortcut."));
+        setError(cause instanceof Error ? cause.message : gt`Could not save the shortcut.`);
         return false;
       },
     );
@@ -130,27 +130,27 @@ function WindowToggleShortcutSetting() {
   };
 
   const status = recording
-    ? gt("Press your shortcut. Esc cancels.")
+    ? gt`Press your shortcut. Esc cancels.`
     : error
       ? error
       : keybindingConflict
-        ? gt('T3 Code already uses this for "{command}".', {
+        ? gt`T3 Code already uses this for "${{
             command: commandLabel(keybindingConflict, messages),
-          })
+          }}".`
         : snapShotConflict
-          ? gt("SnapShots already use this shortcut.")
+          ? gt`SnapShots already use this shortcut.`
           : currentCheck?.status === "checking"
-            ? gt("Checking shortcut…")
+            ? gt`Checking shortcut…`
             : currentCheck
               ? currentCheck.availability.available
-                ? gt("Ready to save.")
+                ? gt`Ready to save.`
                 : currentCheck.availability.message
               : undefined;
 
   return (
     <SettingsRow
       {...searchableSetting("window-toggle-shortcut")}
-      description={gt("Show or hide T3 Code from any app.")}
+      description={gt`Show or hide T3 Code from any app.`}
       status={status}
       control={
         <>
@@ -158,7 +158,7 @@ function WindowToggleShortcutSetting() {
           {candidate !== null ? (
             <>
               <Button size="xs" disabled={!canSave} onClick={() => void save(candidate)}>
-                {saving ? gt("Saving…") : gt("Save")}
+                {saving ? gt`Saving…` : gt`Save`}
               </Button>
               <Button
                 size="xs"

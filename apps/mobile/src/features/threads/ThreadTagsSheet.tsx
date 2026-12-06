@@ -80,8 +80,8 @@ function ThreadTagsSheet(props: {
     });
     if (result._tag === "Success") return true;
     Dialog.alert(
-      gt("Could not update tags"),
-      failureMessage(result.cause, gt("The tag could not be changed.")),
+      gt`Could not update tags`,
+      failureMessage(result.cause, gt`The tag could not be changed.`),
     );
     return false;
   };
@@ -120,10 +120,10 @@ function ThreadTagsSheet(props: {
           <SafeAreaView style={{ flex: 1 }}>
             <SheetHeader
               presentation="inline"
-              title={gt("Tags")}
+              title={gt`Tags`}
               subtitle={thread?.title}
               onClose={props.onClose}
-              accessibilityLabel={gt("Close tags")}
+              accessibilityLabel={gt`Close tags`}
             />
             <KeyboardAvoidingView behavior="padding" className="flex-1">
               <ScrollView
@@ -133,14 +133,14 @@ function ThreadTagsSheet(props: {
                 <View className="gap-2">
                   <AppTextInput
                     autoFocus
-                    accessibilityLabel={gt("Search or create a tag")}
+                    accessibilityLabel={gt`Search or create a tag`}
                     value={draft}
                     onChangeText={(text) => {
                       setDraft(text);
                       setError(null);
                     }}
                     onSubmitEditing={() => void create()}
-                    placeholder={gt("Search or create a tag")}
+                    placeholder={gt`Search or create a tag`}
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="done"
@@ -162,7 +162,7 @@ function ThreadTagsSheet(props: {
                   {canCreate ? (
                     <NavigationRow
                       className="bg-grouped-card"
-                      title={gt('Create tag "{tag}"', { tag: trimmed })}
+                      title={gt`Create tag "${{ tag: trimmed }}"`}
                       leading={
                         <SymbolView name="plus" size={20} tintColorClassName="accent-icon-muted" />
                       }

@@ -1,13 +1,13 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { isListedThreadLineage, type DesktopDockAttentionItem } from "@t3tools/contracts";
-
 import {
   hasUnseenCompletion,
-  resolveSidebarRowStatus,
-  resolveThreadLastVisitedAt,
-} from "./Sidebar.logic";
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import { isListedThreadLineage, type DesktopDockAttentionItem } from "@t3tools/contracts";
+
+import { resolveThreadLastVisitedAt } from "./Sidebar.logic";
 
 const DOCK_ATTENTION_LIMIT = 10;
 const LABEL_MAX_LENGTH = 80;
@@ -47,7 +47,7 @@ export function selectDockAttention(input: {
         ],
       ),
     };
-    const status = resolveSidebarRowStatus(visited);
+    const status = resolveThreadListRowStatus(visited);
     if (NEEDS_YOU_STATUSES.has(status)) attention.push(thread);
     else if (status === "ready" && hasUnseenCompletion(visited)) done.push(thread);
   }

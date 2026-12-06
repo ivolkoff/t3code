@@ -5,7 +5,7 @@ import {
   threadTagColor,
 } from "@t3tools/client-runtime/state/threadTagStyles";
 import type { EnvironmentId, ThreadTagColor } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import type { CSSProperties } from "react";
 
 import { serverEnvironment } from "../state/server";
@@ -59,10 +59,13 @@ export function ThreadTagChips(props: {
               variant="outline"
               size="sm"
               className="shrink-0"
-              aria-label={gt(
-                "{count, plural, one {{count} more tag} other {{count} more tags}}: {tags}",
-                { count: hidden.length, tags: hidden.join(", ") },
-              )}
+              aria-label={gt`${plural(
+                { count: hidden.length },
+                {
+                  one: part`${{ count: hidden.length }} more tag`,
+                  other: part`${{ count: hidden.length }} more tags`,
+                },
+              )}: ${{ tags: hidden.join(", ") }}`}
             />
           }
         >

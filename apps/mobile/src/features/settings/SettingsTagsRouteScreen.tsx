@@ -18,7 +18,7 @@ import {
   withPresetThreadTags,
 } from "@t3tools/client-runtime/state/threadTagStyles";
 import { AsyncResult } from "effect/reactivity";
-import { useGT, useMessages } from "gt-react-native";
+import { part, plural, useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -51,7 +51,7 @@ export function SettingsTagsRouteScreen() {
   );
 
   return (
-    <SettingsScreen title={gt("Tags")} menus={[environmentMenu]}>
+    <SettingsScreen title={gt`Tags`} menus={[environmentMenu]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -62,11 +62,11 @@ export function SettingsTagsRouteScreen() {
         {targets.length === 0 ? (
           <EmptyState
             variant="plain"
-            title={gt("Tags unavailable")}
+            title={gt`Tags unavailable`}
             detail={
               selectedTargets.length === 0
-                ? gt("Connect to a server to rename or delete tags.")
-                : gt("Update the connected server to rename or delete tags.")
+                ? gt`Connect to a server to rename or delete tags.`
+                : gt`Update the connected server to rename or delete tags.`
             }
           />
         ) : (
@@ -91,7 +91,7 @@ function EnvironmentTags(props: {
   const gt = useGT();
   const messages = useMessages();
   const pluralThreads = (count: number) =>
-    gt("{count, plural, one {{count} thread} other {{count} threads}}", { count });
+    gt`${plural({ count }, { one: part`${{ count }} thread`, other: part`${{ count }} threads` })}`;
   const usageAtom = orchestrationEnvironment.threadTagUsage({ environmentId, input: {} });
   const usage = useAtomValue(usageAtom);
   const refresh = useAtomRefresh(usageAtom);
@@ -143,7 +143,7 @@ function EnvironmentTags(props: {
   ) => {
     const outcome = await result;
     if (outcome._tag === "Failure")
-      Dialog.alert(title, failureMessage(outcome.cause, gt("The tag could not be changed.")));
+      Dialog.alert(title, failureMessage(outcome.cause, gt`The tag could not be changed.`));
     refresh();
   };
 
@@ -151,7 +151,7 @@ function EnvironmentTags(props: {
     const validated = validateThreadTag(to, [], messages);
     if (validated.kind === "empty") return;
     if (validated.kind === "error") {
-      Dialog.alert(gt("Could not rename tag"), validated.message);
+      Dialog.alert(gt`Could not rename tag`, validated.message);
       return;
     }
     if (validated.tag === tag) return;
@@ -159,36 +159,30 @@ function EnvironmentTags(props: {
     const lower = target.toLowerCase();
     const merges = tags.some((entry) => entry.tag !== tag && entry.tag.toLowerCase() === lower);
     const submit = () =>
-      void run(
-        gt("Could not rename tag"),
-        renameTag({ environmentId, input: { tag, to: target } }),
-      );
+      void run(gt`Could not rename tag`, renameTag({ environmentId, input: { tag, to: target } }));
     if (!merges) return submit();
     Dialog.confirm({
-      title: gt('Merge into "{target}"?', { target }),
-      message: gt('"{target}" already exists. Threads tagged "{tag}" move to it.', { target, tag }),
-      confirmText: gt("Merge"),
+      title: gt`Merge into "${{ target }}"?`,
+      message: gt`"${{ target }}" already exists. Threads tagged "${{ tag }}" move to it.`,
+      confirmText: gt`Merge`,
       onConfirm: submit,
     });
   };
 
   const remove = (tag: string, threadCount: number) =>
     Dialog.confirm({
-      title: gt('Remove "{tag}"?', { tag }),
-      message: gt(
-        'Remove "{tag}" from {count, plural, one {{count} thread} other {{count} threads}}? This can\'t be undone.',
-        { tag, count: threadCount },
-      ),
-      confirmText: gt("Remove"),
+      title: gt`Remove "${{ tag }}"?`,
+      message: gt`Remove "${{ tag }}" from ${plural({ count: threadCount }, { one: part`${{ count: threadCount }} thread`, other: part`${{ count: threadCount }} threads` })}? This can't be undone.`,
+      confirmText: gt`Remove`,
       destructive: true,
       onConfirm: () =>
-        void run(gt("Could not delete tag"), deleteTag({ environmentId, input: { tag } })),
+        void run(gt`Could not delete tag`, deleteTag({ environmentId, input: { tag } })),
     });
 
   const rowActions = (style: ThreadTagStyle, index: number, threadCount: number): MenuAction[] => [
     {
       id: "color",
-      title: gt("Color"),
+      title: gt`Color`,
       image: "paintpalette",
       attributes: { disabled: !canStyle },
       subactions: THREAD_TAG_COLORS.map((color) => ({
@@ -199,25 +193,25 @@ function EnvironmentTags(props: {
     },
     {
       id: "move-up",
-      title: gt("Move up"),
+      title: gt`Move up`,
       image: "arrow.up",
       attributes: { disabled: !canStyle || index === 0 },
     },
     {
       id: "move-down",
-      title: gt("Move down"),
+      title: gt`Move down`,
       image: "arrow.down",
       attributes: { disabled: !canStyle || index === rows.length - 1 },
     },
     ...(threadCount > 0 && canManage
       ? [
-          { id: "rename", title: gt("Rename"), image: "square.and.pencil" },
+          { id: "rename", title: gt`Rename`, image: "square.and.pencil" },
           // Presets always come back, so deleting one would only strip it from threads.
           ...(presetThreadTag(style.tag) === undefined
             ? [
                 {
                   id: "delete",
-                  title: gt("Delete"),
+                  title: gt`Delete`,
                   image: "trash",
                   attributes: { destructive: true },
                 },
@@ -236,9 +230,9 @@ function EnvironmentTags(props: {
     if (id === "delete") remove(style.tag, threadCount);
     if (id === "rename") {
       Dialog.prompt({
-        title: gt("Rename tag"),
+        title: gt`Rename tag`,
         initialValue: style.tag,
-        confirmText: gt("Rename"),
+        confirmText: gt`Rename`,
         onConfirm: (value) => rename(style.tag, value),
       });
     }
@@ -249,25 +243,23 @@ function EnvironmentTags(props: {
       title={props.title}
       footer={
         canManage
-          ? gt(
-              "Rename and delete apply to every thread, including archived ones. Tags show in this order.",
-            )
+          ? gt`Rename and delete apply to every thread, including archived ones. Tags show in this order.`
           : undefined
       }
     >
       {AsyncResult.isFailure(usage) ? (
         <View className="gap-3 p-4">
           <Text className="text-foreground-muted">
-            {failureMessage(usage.cause, gt("The tag could not be changed."))}
+            {failureMessage(usage.cause, gt`The tag could not be changed.`)}
           </Text>
-          <ListRow icon="arrow.clockwise" label={gt("Try again")} onPress={refresh} />
+          <ListRow icon="arrow.clockwise" label={gt`Try again`} onPress={refresh} />
         </View>
       ) : !AsyncResult.isSuccess(usage) ? (
         <View className="items-center p-6">
           <AppActivityIndicator />
         </View>
       ) : rows.length === 0 ? (
-        <Text className="p-4 text-foreground-muted">{gt("No tags yet.")}</Text>
+        <Text className="p-4 text-foreground-muted">{gt`No tags yet.`}</Text>
       ) : (
         rows.map((style, index) => {
           const threadCount = counts.get(threadTagKey(style.tag)) ?? 0;

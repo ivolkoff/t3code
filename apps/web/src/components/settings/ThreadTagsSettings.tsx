@@ -15,7 +15,7 @@ import {
   type ThreadTagStyle,
 } from "@t3tools/contracts";
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";
@@ -96,7 +96,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
   const gt = useGT();
   const messages = useMessages();
   const threadLabel = (count: number) =>
-    gt("{count, plural, one {{count} thread} other {{count} threads}}", { count });
+    gt`${plural({ count }, { one: part`${{ count }} thread`, other: part`${{ count }} threads` })}`;
   const hiddenTags = useAtomValue(serverEnvironment.hiddenThreadTagsAtom(environmentId));
   const storedStyles = useAtomValue(serverEnvironment.threadTagStylesAtom(environmentId));
   const canStyle = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
@@ -146,7 +146,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: pending.kind === "rename" ? gt("Could not rename tag") : gt("Could not delete tag"),
+        title: pending.kind === "rename" ? gt`Could not rename tag` : gt`Could not delete tag`,
         description: formatEnvironmentQueryError(result.cause),
       });
     }
@@ -156,7 +156,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
     <SettingsSection {...searchableSetting("thread-tags")}>
       {query.error !== null && query.data === null ? (
         <SettingsRow
-          title={gt("Could not load tags")}
+          title={gt`Could not load tags`}
           description={query.error}
           control={
             <Button size="xs" variant="outline" onClick={query.refresh}>
@@ -165,9 +165,9 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
           }
         />
       ) : query.data === null ? (
-        <SettingsRow title={gt("Loading tags…")} />
+        <SettingsRow title={gt`Loading tags…`} />
       ) : tags.length === 0 ? (
-        <SettingsRow title={gt("No tags yet.")} />
+        <SettingsRow title={gt`No tags yet.`} />
       ) : (
         shownTags.map((entry, index) => (
           <SettingsRow
@@ -187,7 +187,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
                   }}
                 >
                   <SelectTrigger
-                    aria-label={gt("Color of “{tag}”", { tag: entry.tag })}
+                    aria-label={gt`Color of “${{ tag: entry.tag }}”`}
                     size="xs"
                     className="w-28"
                   >
@@ -206,7 +206,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
                 <Button
                   size="icon-xs"
                   variant="outline"
-                  aria-label={gt("Move “{tag}” up", { tag: entry.tag })}
+                  aria-label={gt`Move “${{ tag: entry.tag }}” up`}
                   disabled={!canStyle || index === 0}
                   onClick={() => move(index, -1)}
                 >
@@ -215,7 +215,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
                 <Button
                   size="icon-xs"
                   variant="outline"
-                  aria-label={gt("Move “{tag}” down", { tag: entry.tag })}
+                  aria-label={gt`Move “${{ tag: entry.tag }}” down`}
                   disabled={!canStyle || index === tags.length - 1}
                   onClick={() => move(index, 1)}
                 >
@@ -253,7 +253,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
       {hiddenCount > 0 ? (
         <div className="flex px-3 py-2 sm:px-4">
           <Button variant="ghost-muted" size="xs" onClick={() => setShowAll((open) => !open)}>
-            {showAll ? gt("Show less") : gt("Show {count} more", { count: hiddenCount })}
+            {showAll ? gt`Show less` : gt`Show ${{ count: hiddenCount }} more`}
             <ChevronDownIcon
               aria-hidden
               className={cn("transition-transform", showAll && "rotate-180")}
@@ -271,20 +271,23 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
             }}
           >
             <DialogHeader>
-              <DialogTitle>{gt("Rename “{tag}”", { tag: pending?.tag ?? "" })}</DialogTitle>
+              <DialogTitle>{gt`Rename “${{ tag: pending?.tag ?? "" }}”`}</DialogTitle>
               <DialogDescription>
-                {gt(
-                  "Changes {count, plural, one {{count} thread} other {{count} threads}}, archived ones included.",
+                {gt`Changes ${plural(
                   { count: pending?.count ?? 0 },
-                )}
+                  {
+                    one: part`${{ count: pending?.count ?? 0 }} thread`,
+                    other: part`${{ count: pending?.count ?? 0 }} threads`,
+                  },
+                )}, archived ones included.`}
                 {rename?.kind === "ok" && rename.merges
-                  ? ` ${gt("“{tag}” already exists, so the two tags merge.", { tag: rename.to })}`
+                  ? ` ${gt`“${{ tag: rename.to }}” already exists, so the two tags merge.`}`
                   : ""}
               </DialogDescription>
             </DialogHeader>
             <DialogPanel>
               <Input
-                aria-label={gt("New tag name")}
+                aria-label={gt`New tag name`}
                 value={draft}
                 autoFocus
                 onChange={(event) => setDraft(event.target.value)}
@@ -298,7 +301,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
                 <T>Cancel</T>
               </Button>
               <Button type="submit" disabled={busy || rename?.kind !== "ok"}>
-                {rename?.kind === "ok" && rename.merges ? gt("Merge") : gt("Rename")}
+                {rename?.kind === "ok" && rename.merges ? gt`Merge` : gt`Rename`}
               </Button>
             </DialogFooter>
           </form>
@@ -311,14 +314,15 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {gt("Delete “{tag}”?", { tag: pending?.tag ?? "" })}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{gt`Delete “${{ tag: pending?.tag ?? "" }}”?`}</AlertDialogTitle>
             <AlertDialogDescription>
-              {gt(
-                "Remove “{tag}” from {count, plural, one {{count} thread} other {{count} threads}}, archived ones included? This can’t be undone.",
-                { tag: pending?.tag ?? "", count: pending?.count ?? 0 },
-              )}
+              {gt`Remove “${{ tag: pending?.tag ?? "" }}” from ${plural(
+                { count: pending?.count ?? 0 },
+                {
+                  one: part`${{ count: pending?.count ?? 0 }} thread`,
+                  other: part`${{ count: pending?.count ?? 0 }} threads`,
+                },
+              )}, archived ones included? This can’t be undone.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

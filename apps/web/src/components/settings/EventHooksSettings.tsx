@@ -36,9 +36,9 @@ export function EventHooksSettings() {
   const { environment, scope } = useSettingsScope();
   if (scope.kind !== "environment" || !environment) {
     return (
-      <SettingsSection title={gt("Event hooks")} id="event-hooks">
+      <SettingsSection title={gt`Event hooks`} id="event-hooks">
         <SettingsScopeNotice target="environment">
-          {gt("Choose one environment to configure its event hooks.")}
+          {gt`Choose one environment to configure its event hooks.`}
         </SettingsScopeNotice>
       </SettingsSection>
     );
@@ -99,7 +99,7 @@ function EventHooksForm() {
   };
 
   return (
-    <SettingsSection title={gt("Event hooks")} id="event-hooks">
+    <SettingsSection title={gt`Event hooks`} id="event-hooks">
       <form
         className="grid gap-4 px-4 py-4 sm:px-5"
         onSubmit={async (event) => {
@@ -138,12 +138,10 @@ function EventHooksForm() {
         {!canEdit && (
           <p className="text-xs text-muted-foreground">
             {environment
-              ? gt("This connection lacks permission to change settings on {environment}.", {
+              ? gt`This connection lacks permission to change settings on ${{
                   environment: environment.label,
-                })
-              : gt(
-                  "This connection lacks permission to change settings on the selected environment.",
-                )}
+                }}.`
+              : gt`This connection lacks permission to change settings on the selected environment.`}
           </p>
         )}
         {hooks.map((hook, index) => {
@@ -167,7 +165,7 @@ function EventHooksForm() {
                   <SelectTrigger
                     size="sm"
                     className="w-full sm:w-44"
-                    aria-label={gt("Event for hook {number}", { number: index + 1 })}
+                    aria-label={gt`Event for hook ${{ number: index + 1 }}`}
                   >
                     <SelectValue>
                       {(value: EventHookEvent) => messages(EVENT_LABELS[value])}
@@ -187,7 +185,7 @@ function EventHooksForm() {
                     font="mono"
                     // oxlint-disable-next-line t3code/no-untranslated-copy -- an example shell command
                     placeholder={'terminal-notifier -message "$T3_THREAD_TITLE"'}
-                    aria-label={gt("Command for hook {number}", { number: index + 1 })}
+                    aria-label={gt`Command for hook ${{ number: index + 1 }}`}
                     value={hook.command}
                     maxLength={4000}
                     disabled={!canEdit || saving}
@@ -197,7 +195,7 @@ function EventHooksForm() {
                 <Switch
                   checked={hook.enabled}
                   disabled={!canEdit || saving}
-                  aria-label={gt("Enable hook {number}", { number: index + 1 })}
+                  aria-label={gt`Enable hook ${{ number: index + 1 }}`}
                   onCheckedChange={(checked) => update(hook.id, { enabled: Boolean(checked) })}
                 />
                 <Button
@@ -208,14 +206,14 @@ function EventHooksForm() {
                   onClick={() => void runTest(hook)}
                 >
                   {testing.has(hook.id)
-                    ? gt("Testing…")
-                    : gt("Test", { $context: "verb, runs the hook once" })}
+                    ? gt`Testing…`
+                    : gt({ context: "verb, runs the hook once" })`Test`}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={gt("Remove hook {number}", { number: index + 1 })}
+                  aria-label={gt`Remove hook ${{ number: index + 1 }}`}
                   disabled={!canEdit || saving}
                   onClick={() => setDraft(hooks.filter((entry) => entry.id !== hook.id))}
                 >
@@ -231,7 +229,7 @@ function EventHooksForm() {
                       <ExpandableText
                         text={output}
                         className="font-mono"
-                        expandLabel={gt("Show output")}
+                        expandLabel={gt`Show output`}
                       />
                     )}
                   </div>
@@ -254,7 +252,7 @@ function EventHooksForm() {
             }
           >
             <PlusIcon />
-            {gt("Add hook")}
+            {gt`Add hook`}
           </Button>
           <div className="flex shrink-0 gap-2">
             <Button
@@ -264,10 +262,10 @@ function EventHooksForm() {
               disabled={draft === null || saving}
               onClick={() => setDraft(null)}
             >
-              {gt("Discard")}
+              {gt`Discard`}
             </Button>
             <Button type="submit" size="xs" disabled={draft === null || saving || !canEdit}>
-              {saving ? gt("Saving…") : gt("Save")}
+              {saving ? gt`Saving…` : gt`Save`}
             </Button>
           </div>
         </div>

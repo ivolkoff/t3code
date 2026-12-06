@@ -64,28 +64,20 @@ export function ProjectOrderList() {
     shown.find((group) => group.projectKey === id);
   const nameOf = (id: UniqueIdentifier) => findGroup(id)?.displayName ?? String(id);
   const announcements: Announcements = {
-    onDragStart: ({ active }) => m(msg("Picked up {name}.", { name: nameOf(active.id) })),
+    onDragStart: ({ active }) => m(msg`Picked up ${{ name: nameOf(active.id) }}.`),
     onDragOver: ({ active, over }) =>
       over
-        ? m(msg("{name} is over {target}.", { name: nameOf(active.id), target: nameOf(over.id) }))
+        ? m(msg`${{ name: nameOf(active.id) }} is over ${{ target: nameOf(over.id) }}.`)
         : undefined,
     onDragEnd: ({ active, over }) => {
-      if (!over) return m(msg("{name} was dropped.", { name: nameOf(active.id) }));
+      if (!over) return m(msg`${{ name: nameOf(active.id) }} was dropped.`);
       return findGroup(active.id)?.pinned === findGroup(over.id)?.pinned
-        ? m(
-            msg("{name} was dropped on {target}.", {
-              name: nameOf(active.id),
-              target: nameOf(over.id),
-            }),
-          )
+        ? m(msg`${{ name: nameOf(active.id) }} was dropped on ${{ target: nameOf(over.id) }}.`)
         : m(
-            msg("{name} did not move. Pinned projects stay above unpinned projects.", {
-              name: nameOf(active.id),
-            }),
+            msg`${{ name: nameOf(active.id) }} did not move. Pinned projects stay above unpinned projects.`,
           );
     },
-    onDragCancel: ({ active }) =>
-      m(msg("Moving {name} was cancelled.", { name: nameOf(active.id) })),
+    onDragCancel: ({ active }) => m(msg`Moving ${{ name: nameOf(active.id) }} was cancelled.`),
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
@@ -116,7 +108,7 @@ export function ProjectOrderList() {
             items={shown.map((group) => group.projectKey)}
             strategy={verticalListSortingStrategy}
           >
-            <ol aria-label={gt("Projects, in sidebar order")}>
+            <ol aria-label={gt`Projects, in sidebar order`}>
               {shown.map((group, index) => (
                 <Fragment key={group.projectKey}>
                   {shown[index - 1]?.pinned && !group.pinned ? (
@@ -182,10 +174,7 @@ function SortableProjectRow({
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={gt("Reorder {name}, position {position}", {
-          name: group.displayName,
-          position,
-        })}
+        aria-label={gt`Reorder ${{ name: group.displayName }}, position ${{ position }}`}
         className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing"
       >
         <GripVerticalIcon className="size-3.5" />
@@ -215,11 +204,11 @@ function SortableProjectRow({
           variant="ghost-muted"
           aria-label={
             group.pinned
-              ? gt("Unpin {name}", { name: group.displayName })
-              : gt("Pin {name}", { name: group.displayName })
+              ? gt`Unpin ${{ name: group.displayName }}`
+              : gt`Pin ${{ name: group.displayName }}`
           }
           aria-pressed={group.pinned}
-          title={group.pinned ? gt("Unpin project") : gt("Pin project")}
+          title={group.pinned ? gt`Unpin project` : gt`Pin project`}
           disabled={!canPin}
           onClick={onTogglePin}
         >
