@@ -21959,5 +21959,9 @@
   "8a7fde7c3ead39fc": "검토 가이드 준비됨",
   "6d7f7e9d1c304fbf": "검토 가이드 실패",
   "3c0251c48f1b09b1": "가이드 열기",
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
+  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다",
+  "46184fd7b69f56b0": "Quota account",
+  "d75cca02b90a5463": "This T3 Code instance",
+  "47633117b16c080b": "Native Antigravity CLI account",
+  "b71053733efcde80": "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits."
 }

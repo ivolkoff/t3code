@@ -21584,5 +21584,9 @@
   "8a7fde7c3ead39fc": "审查导览已就绪",
   "6d7f7e9d1c304fbf": "审查导览生成失败",
   "3c0251c48f1b09b1": "打开导览",
-  "f105ebba00bd4f07": "无法开始生成审查导览"
+  "f105ebba00bd4f07": "无法开始生成审查导览",
+  "46184fd7b69f56b0": "Quota account",
+  "d75cca02b90a5463": "This T3 Code instance",
+  "47633117b16c080b": "Native Antigravity CLI account",
+  "b71053733efcde80": "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits."
 }

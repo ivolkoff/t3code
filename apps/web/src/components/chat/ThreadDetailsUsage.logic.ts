@@ -12,6 +12,7 @@ import {
   displayLimitWindows,
   hubRoutes,
   instanceHubs,
+  sortAntigravityUsageWindows,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
@@ -33,23 +34,26 @@ export function resolveThreadDetailsLimits(
   const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
   if (!provider) return null;
   const report = collectProviderUsageLimits(provider.instanceId, providers, sources, now, model);
-  // Only this instance's data: the report keeps one instance per login, and any other entry may be
-  // a different login or workspace, so fall back to the instance's own snapshot.
+  const account = report?.accounts.find(
+    (entry) => entry.instanceId === (provider.usageLimitSourceInstanceId ?? provider.instanceId),
+  );
   const own =
-    report?.accounts.find(
-      (entry) => entry.instanceId === (provider.usageLimitSourceInstanceId ?? provider.instanceId),
-    )?.limits ??
+    account?.limits ??
     (provider.usageLimitSourceInstanceId === undefined ? provider.usageLimits : undefined);
   if (!own) return null;
+  const limits =
+    (account?.driver ?? provider.driver) === "antigravity"
+      ? { ...own, windows: sortAntigravityUsageWindows(own.windows) }
+      : own;
   const hubs = instanceHubs(provider, sources);
   if (
     provider.usageLimitSourceInstanceId !== undefined ||
-    limitsNotice(own) === null ||
+    limitsNotice(limits) === null ||
     hubs.length === 0
   )
-    return { kind: "instance", limits: own };
+    return { kind: "instance", limits };
   // An instance sent to a hub reads no limits of its own; its hub pools the accounts it spends.
-  return hubPool(provider.driver, model, providers, hubs, now) ?? { kind: "instance", limits: own };
+  return hubPool(provider.driver, model, providers, hubs, now) ?? { kind: "instance", limits };
 }
 
 export function resolveThreadHttpQuotas(

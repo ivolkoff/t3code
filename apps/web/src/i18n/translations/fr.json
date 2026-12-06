@@ -23229,5 +23229,9 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
+  "46184fd7b69f56b0": "Quota account",
+  "d75cca02b90a5463": "This T3 Code instance",
+  "47633117b16c080b": "Native Antigravity CLI account",
+  "b71053733efcde80": "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits."
 }

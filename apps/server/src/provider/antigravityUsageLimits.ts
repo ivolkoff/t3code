@@ -33,6 +33,10 @@ const ANTIGRAVITY_USAGE_MIN_VERSION = "1.5.22";
 
 const UPDATE_MESSAGE = `Update Antigravity to ${ANTIGRAVITY_USAGE_MIN_VERSION} or newer to see limits.`;
 const SIGN_IN_MESSAGE = "Sign in with Google to see Antigravity limits.";
+const NATIVE_SIGN_IN_MESSAGE =
+  "Sign in to the native Antigravity CLI on this host to see its limits.";
+const INSTANCE_UNAVAILABLE_MESSAGE =
+  "This instance's file-based sign-in is unavailable. Select the native CLI quota account to read its limits.";
 const FAILED_MESSAGE = "Could not read Antigravity limits. Refresh provider status to retry.";
 
 const UsageBucket = Schema.Struct({
@@ -114,6 +118,7 @@ function antigravityUsageOutputToLimits(
 export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(function* (input: {
   readonly profileDirectory: string;
   readonly authMethod: AntigravitySettings["authMethod"];
+  readonly quotaAccount?: AntigravitySettings["quotaAccount"];
   readonly environment: NodeJS.ProcessEnv;
   /** The executable sessions use, held for the duration of the read. */
   readonly executable: Effect.Effect<
@@ -138,18 +143,19 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     "antigravity-oauth-token",
   );
 
+  const nativeAccount = input.quotaAccount === "native-cli";
   const read = Effect.gen(function* () {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
     // API-key and Agent Platform sign-ins have no account quota.
     if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
       return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    if (!(yield* fs.exists(tokenPath))) {
+    if (!nativeAccount && !(yield* fs.exists(tokenPath))) {
       yield* fs.remove(usageTokenPath, { force: true });
       return makeUnavailableUsageLimits({
         checkedAt,
         reason: "unsupported",
-        message: SIGN_IN_MESSAGE,
+        message: INSTANCE_UNAVAILABLE_MESSAGE,
       });
     }
     const executable = yield* input.executable;
@@ -163,14 +169,22 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         message: UPDATE_MESSAGE,
       });
     }
-    // Copy each time so the read follows the instance's current sign-in, not an older account.
-    yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
-    yield* fs.copyFile(tokenPath, usageTokenPath);
-    yield* fs.chmod(usageTokenPath, 0o600);
+    if (nativeAccount) {
+      yield* fs.makeDirectory(usageHome, { recursive: true, mode: 0o700 });
+    } else {
+      // Copy each time so the read follows the instance's current sign-in, not an older account.
+      yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+      yield* fs.copyFile(tokenPath, usageTokenPath);
+      yield* fs.chmod(usageTokenPath, 0o600);
+    }
     const child = yield* spawner.spawn(
       ChildProcess.make(executable.executablePath, ["usage", "--json"], {
         cwd: usageHome,
-        env: antigravityUsageEnvironment(input.environment, usageHome, caBundlePath),
+        env: antigravityUsageEnvironment(
+          input.environment,
+          nativeAccount ? undefined : usageHome,
+          caBundlePath,
+        ),
         extendEnv: false,
         shell: false,
         stdin: "ignore",
@@ -189,7 +203,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       return makeUnavailableUsageLimits({
         checkedAt,
         reason: "unsupported",
-        message: SIGN_IN_MESSAGE,
+        message: nativeAccount ? NATIVE_SIGN_IN_MESSAGE : SIGN_IN_MESSAGE,
       });
     }
     // A PATH or custom executable has no known version until it rejects the subcommand.

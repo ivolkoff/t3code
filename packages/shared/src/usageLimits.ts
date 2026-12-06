@@ -554,7 +554,20 @@ function hasDuplicateCursorTotal(pool: LimitPool): boolean {
   );
 }
 
+export function sortAntigravityUsageWindows<Window extends { readonly id: string }>(
+  windows: readonly Window[],
+) {
+  const order: Record<string, number> = {
+    "gemini-weekly": 0,
+    "gemini-5h": 1,
+    "3p-weekly": 2,
+    "3p-5h": 3,
+  };
+  return [...windows].sort((left, right) => (order[left.id] ?? 4) - (order[right.id] ?? 4));
+}
+
 export function displayLimitWindows(pool: LimitPool) {
+  if (pool.driver === "antigravity") return sortAntigravityUsageWindows(pool.windows);
   if (pool.driver !== "cursor") return pool.windows;
   const hasAuto = pool.windows.some((window) => window.id === "autoPercentUsed");
   const hasApi = pool.windows.some((window) => window.id === "apiPercentUsed");
