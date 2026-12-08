@@ -27,6 +27,19 @@ Each terminal retains up to **5,000 lines** and **8 MiB** of scrollback on the s
 
 On iOS/iPadOS, long-press the terminal to paste or choose **Select Text**.
 
+## Agents in the terminal
+
+In full-access threads, an agent can open a terminal in the thread's drawer, type into it, and read its output to drive an interactive program such as `psql` or a REPL. It can also use terminals you opened in the same thread. When a program asks for a password, type it into the terminal the agent names. The agent waits for the program's prompt before continuing. Terminals opened by the agent close when the thread settles.
+
+Scripts can use `t3 terminal` on the host:
+
+```sh
+t3 terminal open --thread <thread-id> --command psql
+t3 terminal wait --thread <thread-id> <terminal-id> --regex '=> $'
+t3 terminal send-text --thread <thread-id> <terminal-id> $'select 1;\n'
+t3 terminal read --thread <thread-id> <terminal-id> --source visible
+```
+
 ## fish shell
 
 T3 Code launches `fish` with `no-query-term` to avoid startup delays, which overrides universal `fish_features`. To keep custom flags or re-enable `query-term`, export `fish_features` in the environment that launches T3 Code.
