@@ -1,4 +1,5 @@
 import { uuidv4 } from "../../lib/uuid";
+import { threadTagKey } from "@t3tools/contracts";
 import { use } from "react";
 import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
 import { useNavigation } from "@react-navigation/native";
@@ -16,12 +17,14 @@ import {
 } from "@t3tools/client-runtime/state/thread-selection";
 import { useThreadSearchHistory } from "./useThreadSearchHistory";
 
-import { useProjects } from "../../state/entities";
+import { useProjects, useQuietThreadShells } from "../../state/entities";
 import {
+  environmentThreadShells,
   searchThreadShellsAtom,
   steadyNavigationThreadShellsAtom,
   useThreadListOnScreen,
 } from "../../state/threads";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
 import { useWorkspaceState } from "../../state/workspace";
 import {
@@ -42,6 +45,8 @@ import {
 } from "./homeThreadList";
 import { usePendingTaskListActions } from "./usePendingTaskListActions";
 import { useThreadListActions } from "./useThreadListActions";
+import { collectThreadTags } from "@t3tools/client-runtime/state/threadTagFilter";
+import { filterListedThreadsByTag } from "../threads/thread-tags";
 import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
@@ -73,7 +78,7 @@ export function HomeRouteScreen() {
   useThreadListOnScreen(
     visible && !searching && (!layout.usesSplitView || Boolean(nativePrimaryColumn)),
   );
-  const threads = useLaunchingThreads(
+  const allThreads = useLaunchingThreads(
     useAtomValueWhileVisible(
       searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
       visible,
@@ -141,8 +146,30 @@ export function HomeRouteScreen() {
     options: listOptions,
     setSelectedEnvironmentId,
     setSelectedProjectKey,
-  } = useHomeListOptions(availableEnvironmentIds);
+    setSelectedTag,
+  } = useHomeListOptions(
+    availableEnvironmentIds,
+    useAtomValueWhileVisible(threadListEnvironmentsAtom, visible).tagEnvironmentIds,
+  );
   const selectedEnvironmentId = listOptions.selectedEnvironmentId;
+  const selectedTag = listOptions.selectedTag;
+  const fullShells = useAtomValueWhileVisible(
+    environmentThreadShells.threadShellsAtom,
+    visible && selectedTag !== null,
+  );
+  const threads = useMemo(
+    () => filterListedThreadsByTag(allThreads, fullShells, selectedTag),
+    [allThreads, fullShells, selectedTag],
+  );
+  // Quiet shells include nested subagents, so a tag only a child carries is still offered.
+  const quietShells = useQuietThreadShells();
+  const tags = useMemo(() => {
+    const known = collectThreadTags(quietShells);
+    return selectedTag === null ||
+      known.some((tag) => threadTagKey(tag) === threadTagKey(selectedTag))
+      ? known
+      : [...known, selectedTag];
+  }, [quietShells, selectedTag]);
   const projectScopes = useMemo(
     () =>
       buildHomeProjectScopes(
@@ -172,7 +199,12 @@ export function HomeRouteScreen() {
   );
   const selectedProjectKey =
     resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
-  const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${searchQuery.trim()}`;
+  const selectionResetKey = JSON.stringify([
+    selectedEnvironmentId,
+    selectedProjectKey,
+    searchQuery.trim(),
+    selectedTag,
+  ]);
   const [lastSelectionResetKey, setLastSelectionResetKey] = useState(selectionResetKey);
   const resetSelection = lastSelectionResetKey !== selectionResetKey;
   if (resetSelection) {
@@ -206,7 +238,8 @@ export function HomeRouteScreen() {
           accessibilityLabel: gt`Search threads`,
         }}
         filter={{
-          customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
+          customized:
+            selectedEnvironmentId !== null || selectedProjectKey !== null || selectedTag !== null,
           items: buildHomeListFilterMenuItems(
             {
               environments,
@@ -215,6 +248,9 @@ export function HomeRouteScreen() {
               selectedProjectKey,
               onEnvironmentChange: setSelectedEnvironmentId,
               onProjectChange: setSelectedProjectKey,
+              tags,
+              selectedTag,
+              onTagChange: setSelectedTag,
               ...(hasSelectableThreads && !effectiveSelection.active
                 ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
                 : {}),
@@ -243,6 +279,9 @@ export function HomeRouteScreen() {
         onRegenerateThreadTitle={regenerateThreadTitle}
         onEnvironmentChange={setSelectedEnvironmentId}
         onProjectChange={setSelectedProjectKey}
+        selectedTag={selectedTag}
+        tags={tags}
+        onTagChange={setSelectedTag}
         onOpenSettings={() => selectTab("settings")}
         onOpenThread={selectThreadRoute}
         onSearchQueryChange={setSearchQuery}

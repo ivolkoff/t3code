@@ -38,6 +38,8 @@ import {
   ThreadId,
   type ProjectScript,
 } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import { serverEnvironment } from "../../state/server";
 import {
   projectScriptCwd,
   projectScriptRuntimeEnv,
@@ -65,6 +67,7 @@ import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useThreadShell } from "../../state/entities";
+import { formatThreadTagsLabel } from "./thread-tags";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { connectionTone } from "../connection/connectionTone";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
@@ -656,6 +659,8 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
 
 function ThreadRouteHeader(
   props: Omit<ComponentProps<typeof ThreadHeader>, "subtitle"> & {
+    readonly environmentId: EnvironmentId;
+    readonly tags: ReadonlyArray<string> | undefined;
     readonly project: EnvironmentProject | null;
     readonly statusLabel: string | null;
     readonly environmentLabel: string | null;
@@ -664,12 +669,23 @@ function ThreadRouteHeader(
 ) {
   const projects = useProjects();
   const projectGroupingSettings = useMobileProjectGroupingSettings();
-  const { project, statusLabel, environmentLabel, originLabel, ...headerProps } = props;
+  const {
+    environmentId,
+    tags,
+    project,
+    statusLabel,
+    environmentLabel,
+    originLabel,
+    ...headerProps
+  } = props;
+  const tagStyles = useAtomValue(serverEnvironment.threadTagStylesAtom(environmentId));
+  const tagsLabel = formatThreadTagsLabel(tags, tagStyles);
   const projectTitle = project
     ? resolveProjectDisplayTitle(project, projects, projectGroupingSettings)
     : null;
   const subtitle =
-    statusLabel ?? [projectTitle, environmentLabel, originLabel].filter(Boolean).join(" · ");
+    statusLabel ??
+    [tagsLabel, projectTitle, environmentLabel, originLabel].filter(Boolean).join(" · ");
   return <ThreadHeader {...headerProps} subtitle={subtitle} />;
 }
 
@@ -1436,6 +1452,8 @@ function ThreadRouteContent(
           props.inspectorPresentation ? null : (
             <ThreadRouteHeader
               title={selectedThread.title}
+              environmentId={selectedThread.environmentId}
+              tags={selectedThread.tags}
               project={selectedThreadProject}
               statusLabel={threadStatusLabel}
               environmentLabel={selectedEnvironmentConnection?.environmentLabel ?? null}

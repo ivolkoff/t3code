@@ -8465,6 +8465,21 @@
       }
     ]
   ],
+  "2725b50f24fcd266": "Tags are 64 characters at most.",
+  "f507e91e6dbc20b5": "Tags are one line of text.",
+  "6ca943b6a51997ff": "Already tagged.",
+  "773a2c9c480805f3": "gray",
+  "4f8a4c730ce1e37f": "red",
+  "0d3ad5f24a5a7aba": "orange",
+  "372b7ff09e6be2d5": "amber",
+  "1b6fbaafca18d214": "green",
+  "a2f53c78e6bbf9ec": "teal",
+  "01621bb6ed9ddf54": "blue",
+  "664b4a9b263e148b": "violet",
+  "5eee0ecdcd78be1f": "pink",
+  "a7d42e4826d5b65d": "Never paused when usage runs ahead of pace.",
+  "062de35021567047": "Paused first when usage runs ahead of pace.",
+  "461bc5d18757e57f": "Hidden from thread lists when the hidden thread tags setting lists it.",
   "45fefda8ed839d5d": "No se pudo sincronizar el hilo.",
   "da591440b6b0d949": "No se pudo cargar la actividad anterior.",
   "716d2957c562c136": "El historial de trabajo cambió. Vuelve a cargarlo.",
@@ -10609,6 +10624,7 @@
   "39adbae8d6cc5a6e": ["en ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "816a5b426cba009e": "Archivados",
+  "a9c744b211a180ea": "Tags",
   "16da8b4d8924a6a2": "Chat",
   "e16a5f04ad34bea6": "Editar tarea programada",
   "fc4d22d805be5987": "Cuenta",
@@ -11577,13 +11593,18 @@
       ]
     }
   ],
+  "05a52bd00b3f932c": ["No threads tagged ", ["tag"]],
+  "c5be0c65f5f72c35": "Choose another tag or clear the filter.",
   "da26d922c7e1895b": ["Forzar detención de ", ["name"]],
   "c4664e872a13bbbb": "Filtrar hilos por entorno",
   "52df2c66071357de": "Filtrar hilos por proyecto",
+  "2a2714241a93ff0b": "All tags",
+  "c053f8310e0e86e8": "Filter threads by tag",
   "e0b74d6b4e32d3af": "Restablecer filtros de hilos",
   "f046283284b14165": "Abre los ajustes del entorno",
   "c690eb4cecfe1ee0": "Mostrar hilos de todos los entornos",
   "95777969dc4e701b": "Mostrar hilos de todos los proyectos",
+  "e37cb8252707ed3e": "Tag",
   "c9490daa2b447b64": "¿Descartar borrador?",
   "002002033d8524aa": ["Se quitará «", ["title"], "»."],
   "1abf6226cbbaa6cb": "Descartar",
@@ -12499,6 +12520,51 @@
     " y no se pueden cambiar aquí."
   ],
   "ce2136b36f87b655": "Conecta este entorno para cambiar sus ajustes.",
+  "cd87926647541e22": "Tags unavailable",
+  "6585ed659e78d03a": "Connect to a server to rename or delete tags.",
+  "f53e07fd4e51c7fa": "Update the connected server to rename or delete tags.",
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
+  "3f05f22f63155307": "The tag could not be changed.",
+  "fe7df7dd63a39595": "Could not rename tag",
+  "55eb23101c4be0e5": ["Merge into \"", ["target"], "\"?"],
+  "1ef6a05873a88941": [
+    "\"",
+    ["target"],
+    "\" already exists. Threads tagged \"",
+    ["tag"],
+    "\" move to it."
+  ],
+  "c16daa997ef15f38": "Merge",
+  "735a3126b0140c61": ["Remove \"", ["tag"], "\"?"],
+  "38e1b97e68455348": [
+    "Remove \"",
+    ["tag"],
+    "\" from ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ],
+    "? This can't be undone."
+  ],
+  "cf89b2fc9dcb4561": "Could not delete tag",
+  "42c550438a206e01": "Color",
+  "c8f1a564df775b96": "Rename",
+  "a1a726aaf68cd8bd": "Rename tag",
+  "2e40538b90208ea4": "Rename and delete apply to every thread, including archived ones. Tags show in this order.",
+  "549d973763e349b1": "No tags yet.",
   "982f001ae8ae0e6c": "Añadir flujos de trabajo dinámicos a la app móvil",
   "1b3952af39e1aec8": "Disposición",
   "68e78f511158f38e": "Mantén pulsado un elemento para arrastrarlo a otra línea, o a Oculto para ocultarlo. Toca el título, Rama o Entorno para cambiar cómo se muestra. El estado de un hilo, como Trabajando o Hecho, aparece en lugar de su hora. Si ocultas la hora, el estado queda al final de la línea superior.",
@@ -12610,6 +12676,13 @@
   "c574c9ec59fa6145": "límites de uso",
   "0fd8b9a4441ca901": "reanudación automática",
   "4fa5f8de74277060": "comportamiento de los hilos",
+  "c42486fe693ee06f": "tags",
+  "39d6ef001a57fb7e": "rename tag",
+  "49832140bc92169e": "delete tag",
+  "aaeda1e0eaaa2871": "labels",
+  "321c25f76ad273fc": "thread tags",
+  "341c65554afa0f23": "tag color",
+  "f563804c81930494": "tag order",
   "71f9ecae9e2b676f": "coautores",
   "b97458947ebf9019": "clonar en carpetas por host",
   "a9030c9eba6d00fd": "vincular máquina",
@@ -13194,6 +13267,10 @@
   "fb66d39aaa1fec32": ["Abrir el chat lateral ", ["title"], ", necesita aprobación"],
   "3ed6c4abd72e6b31": ["Abrir el chat lateral ", ["title"], ", necesita una respuesta"],
   "0393de22f4c75ab3": "Chats laterales",
+  "ec5f9a36dafc69bf": "Could not update tags",
+  "4ddd1e3ea96a8df1": "Close tags",
+  "efe54c2c321cb771": "Search or create a tag",
+  "10b87b78909593b6": ["Create tag \"", ["tag"], "\""],
   "7f2677966de2725a": ["Flujo de trabajo ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Contrae el flujo de trabajo",
   "b176915355b94aa1": "Abre la fase actual",
@@ -13353,6 +13430,7 @@
     ]
   ],
   "44cce1ae2a0c6181": "Organizar hilos…",
+  "b0682a61894cc9c4": "Tags…",
   "76381aba1fa60acd": "Prueba a copiar este hilo de nuevo.",
   "3f2c947ba5cd21d9": "Abre el hilo. Desliza a la izquierda para archivarlo.",
   "efa198520bc8e843": "Abre el hilo. Desliza a la izquierda para archivar o posponer.",
@@ -13424,6 +13502,7 @@
   ],
   "c28d4acb59f3bc45": "mensajes en cola para enviar",
   "c222cb94d9e147e5": "regenerando título",
+  "15fb1cb17c0ea36e": ["tagged ", ["tags"]],
   "2dc9aa6d357cd5bd": "Quitar mensaje en cola",
   "8354df41546ca2a0": [
     [

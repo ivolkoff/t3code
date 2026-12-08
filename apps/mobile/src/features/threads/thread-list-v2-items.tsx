@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
@@ -12,9 +11,16 @@ import {
 } from "./thread-list-v2-row-appearance";
 import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
+import { Chip } from "../../components/ui/Chip";
+import { openThreadTagsSheet } from "./ThreadTagsSheet";
+import { visibleThreadTags } from "./thread-tags";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
 import { threadEnvironment } from "../../state/threads";
+import { serverEnvironment } from "../../state/server";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { THREAD_TAG_PALETTE, threadTagColor } from "@t3tools/client-runtime/state/threadTagStyles";
+import { useAtomValue } from "@effect/atom-react";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
 import type { ThreadMoveDestination } from "./threadOrder";
@@ -1115,6 +1121,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly snoozePresets: ReadonlyArray<SnoozePresetSetting> | undefined;
   readonly pinningSupported: boolean;
   readonly autoSettleOptOutSupported: boolean;
+  readonly tagsSupported?: boolean;
   readonly titleRegenerationSupported: boolean;
   readonly canOperateThread: boolean;
   readonly triageOnly: boolean;
@@ -1162,6 +1169,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     onStartMultiSelect,
     onToggleMultiSelect,
   } = props;
+  const tagStyles = useAtomValue(serverEnvironment.threadTagStylesAtom(thread.environmentId));
+  const { themeAppearance } = useAppearancePreferences();
+  const rowTags = visibleThreadTags(thread.tags, tagStyles);
   const snoozedRow = props.snoozed === true;
   const pinnedRow = props.pinned === true;
   const selectionMode = props.selectionMode === true;
@@ -1259,6 +1269,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       providerNameLabel,
       hasQueuedMessages: props.hasQueuedMessages === true,
       regeneratingTitle: isRegeneratingTitle,
+      tags: thread.tags,
     },
     m,
   );
@@ -1462,6 +1473,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         title: gt({ context: "verb, thread action" })`Rename`,
         image: "square.and.pencil",
       },
+      ...(props.tagsSupported ? [{ id: "tags", title: gt`Tags…`, image: "tag" }] : []),
       ...buildThreadTitleRegenerationMenuItems(
         {
           supported: props.titleRegenerationSupported,
@@ -1487,6 +1499,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       canTurnIntoProject,
       gt,
       m,
+      props.tagsSupported,
       props.titleRegenerationSupported,
       thread.latestRun,
       thread.runtime,
@@ -1659,6 +1672,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       if (nativeEvent.event === "move-down") handleMoveDown();
       if (nativeEvent.event === "archive") handleArchive();
       if (nativeEvent.event === "rename") handleRename();
+      if (nativeEvent.event === "tags") openThreadTagsSheet(thread);
       if (nativeEvent.event === "regenerate-title") handleRegenerateTitle();
       if (nativeEvent.event === "turn-into-project") void turnThreadIntoProject(thread);
       if (nativeEvent.event === "mark-unread") {
@@ -1818,6 +1832,22 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       ? primaryAction.swipeHint
       : primaryAction.swipeSnoozeHint;
 
+  const renderTagChips = (className?: string) =>
+    rowTags.shown.length > 0 ? (
+      <View className={cn("flex-row gap-1", className)}>
+        {rowTags.shown.map((tag) => (
+          <View key={tag} className="min-w-0 shrink">
+            <Chip
+              size="small"
+              label={tag}
+              tint={THREAD_TAG_PALETTE[threadTagColor(tag, tagStyles)][themeAppearance]}
+            />
+          </View>
+        ))}
+        {rowTags.overflow > 0 ? <Chip size="small" label={`+${rowTags.overflow}`} /> : null}
+      </View>
+    ) : null;
+
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
   const rowItemContent: ThreadRowItemContent = {
     environmentId: thread.environmentId,
@@ -1941,13 +1971,18 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       }
       status={statusNode}
       belowTitle={
-        props.searchMatch ? (
-          <ThreadSearchMatchExcerpt
-            sidebar={sidebarPane}
-            match={props.searchMatch}
-            query={props.searchQuery ?? ""}
-            selected={selected}
-          />
+        props.searchMatch || rowTags.shown.length > 0 ? (
+          <>
+            {props.searchMatch ? (
+              <ThreadSearchMatchExcerpt
+                sidebar={sidebarPane}
+                match={props.searchMatch}
+                query={props.searchQuery ?? ""}
+                selected={selected}
+              />
+            ) : null}
+            {renderTagChips(props.searchMatch ? "mt-1" : undefined)}
+          </>
         ) : null
       }
     />
@@ -2179,6 +2214,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                 selected={selected}
               />
             ) : null}
+            {renderTagChips("mt-1")}
           </View>
           {pinnedRow ? (
             <SymbolView

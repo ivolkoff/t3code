@@ -4530,6 +4530,21 @@
       }
     ]
   ],
+  "2725b50f24fcd266": "Tags are 64 characters at most.",
+  "f507e91e6dbc20b5": "Tags are one line of text.",
+  "6ca943b6a51997ff": "Already tagged.",
+  "773a2c9c480805f3": "gray",
+  "4f8a4c730ce1e37f": "red",
+  "0d3ad5f24a5a7aba": "orange",
+  "372b7ff09e6be2d5": "amber",
+  "1b6fbaafca18d214": "green",
+  "a2f53c78e6bbf9ec": "teal",
+  "01621bb6ed9ddf54": "blue",
+  "664b4a9b263e148b": "violet",
+  "5eee0ecdcd78be1f": "pink",
+  "a7d42e4826d5b65d": "Never paused when usage runs ahead of pace.",
+  "062de35021567047": "Paused first when usage runs ahead of pace.",
+  "461bc5d18757e57f": "Hidden from thread lists when the hidden thread tags setting lists it.",
   "7ac271fd763812bc": "Wiadomość w kolejce",
   "45fefda8ed839d5d": "Nie udało się zsynchronizować wątku.",
   "da591440b6b0d949": "Nie udało się wczytać wcześniejszej aktywności.",
@@ -7442,6 +7457,10 @@
   "646a8bc95b317f8c": "Skopiuj wątek",
   "a9d175e987c826db": "Powiąż pull request z wątkiem",
   "521642b9445bb6f1": "Pokaż powiązane elementy",
+  "25df9150e0a7810c": "Edit tags",
+  "fe432cf426e3450b": "Filter sidebar by tag…",
+  "a9c744b211a180ea": "Tags",
+  "83272dc8934f2ce8": "Clear tag filter",
   "ee6c5844f9bfa854": "Udostępnij gościowi",
   "2d3d7b18b952105e": "Uruchom ponownie sesję agenta",
   "9f8126ae246984b2": "Sesja agenta zostanie uruchomiona ponownie",
@@ -8775,7 +8794,11 @@
   "58be89b53188dea6": "To trwale czyści historię konwersacji tego wątku.",
   "2713f967f437f01d": "Nie udało się usunąć wątku",
   "2a75a0477e58f02c": ["Projekty: ", ["projects"]],
+  "52df2c66071357de": "Filter threads by project",
+  "a1e733bc0f9e16c2": ["; tag: ", ["tags"]],
+  "490d61f3fc671519": "Search projects and tags",
   "985e9f1dac7c604e": "Szukaj projektów",
+  "7d4113462b528be4": "Search projects and tags...",
   "c5411f9b4e5753a8": "Szukaj projektów...",
   "a39800db88f2d5c6": ["Ustawienia projektu dla ", ["project"]],
   "67869bdb794465ef": "Wyniki wyszukiwania wątków",
@@ -8785,6 +8808,7 @@
   "90ed733a01d81862": ["Brak aktywnych wątków w ", ["project"]],
   "88ebc386a522f422": "Nie ma jeszcze wątków w tych projektach",
   "cbe7b2d6bc34a814": ["Nie ma jeszcze wątków w ", ["project"]],
+  "1cb1dac148527adf": ["No threads tagged ", ["tags"]],
   "9d9449dceadb1b2c": [
     [
       "count",
@@ -8805,7 +8829,9 @@
   "663f4b255cfd45d7": "Dokończone",
   "3fa8f2db539948b2": "Wczytywanie",
   "b655b62eded46c1a": "Nie udało się wczytać starszych wątków. Ponów",
+  "d828d52dc838f296": "No matching projects or tags.",
   "08ff4b5e32bc46b8": "Brak pasujących projektów.",
+  "fc05d4fb26dd6f1a": "Tags",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
@@ -9357,6 +9383,29 @@
   ],
   "56f37ff8ca568059": "stos",
   "6831e9a46cbd8939": "łańcuch",
+  "e1305185bd64c397": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " more tag"],
+        "other": [["count"], " more tags"]
+      }
+    ],
+    ": ",
+    ["tags"]
+  ],
+  "5c4f1830205305be": "Search or create tag",
+  "49e03c46800e037d": "Search or add tag",
+  "64ad0290dcb34802": "No tags yet.",
+  "7c4a9213ba703d60": [
+    "Create tag \"",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "\""
+  ],
   "3326a14ee3ac5341": "Dodaj do czatu",
   "54346cbaeca965aa": "Kopiuj",
   "e210444d674a40d1": "Wklej",
@@ -9606,6 +9655,7 @@
   "62430a10261a50af": "Dokończ wątek",
   "b4ed06cfd051c3f4": "Wybudź wątek",
   "05c1a270adf3cba8": "Uśpij",
+  "b0682a61894cc9c4": "Tags…",
   "8b6b79702f5776bd": "Zmień nazwę wątku",
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "a63790d180d14271": "Wygeneruj ponownie tytuł",
@@ -9895,6 +9945,8 @@
   "9133f5853fb54758": "Aktualizacja powiązania przerwana.",
   "ee5d3169444bf0f9": "Nie udało się usunąć projektu",
   "d485924edc843cf7": "Nie udało się rozpocząć bez projektu",
+  "ae6d4c24404e5c32": "Failed to add tag",
+  "1991e24edc73f6d0": "Failed to remove tag",
   "21db41cd2ce37666": "Preferencje modelu niezapisane",
   "66e62841a76eeb10": "Nie udało się wczytać zapisanych preferencji modelu. Spróbuj ponownie.",
   "de8fbb2569e34724": "Ulubione niezapisane",
@@ -11987,6 +12039,11 @@
   ],
   "92347683e33e9f02": "Przekieruj na ten komputer, dla dowolnej aplikacji tutaj",
   "3c7763243445b28d": "Zatrzymaj serwer",
+  "5540f67fa48f95ea": "Manage tags",
+  "c1fdf153780cfba3": ["Remove tag ", ["tag"]],
+  "4f986921066e83a9": "Edit tags",
+  "e02c73ff247468c3": "Manage tags",
+  "439560705826a50f": "No tags",
   "98221e86b713e652": "Sprawdzanie…",
   "82bae19370780d87": "Sprawdź ponownie",
   "16a8dea865f34121": "Projekt docelowy",
@@ -22563,6 +22620,57 @@
   "fa7d4ad3c25e571f": "Wybierz, co pokazuje karta szczegółów wątku. Na karcie kliknij prawym przyciskiem, aby otworzyć tę listę, albo przeciągnij element, aby go przenieść.",
   "924e03e2b25540c1": "Zresetuj szczegóły wątku do domyślnych",
   "6376ba05eace0f70": ["Szczegóły wątku: włączone ", ["enabled"], " z ", ["total"]],
+  "fcebd1476143c004": "Enter a tag.",
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
+  "fe7df7dd63a39595": "Could not rename tag",
+  "cf89b2fc9dcb4561": "Could not delete tag",
+  "1c2952c39fdf433a": "Could not load tags",
+  "d13f473f11521be2": "Loading tags…",
+  "549d973763e349b1": "No tags yet.",
+  "f64623fca2e24799": ["Color of “", ["tag"], "”"],
+  "fc4b16b1fee5beed": ["Move “", ["tag"], "” up"],
+  "7c76091ba952438e": ["Move “", ["tag"], "” down"],
+  "caa7b49082c8cdcc": ["Rename “", ["tag"], "”"],
+  "f97f162b4efef186": [
+    "Changes ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ],
+    ", archived ones included."
+  ],
+  "11de3f377230604a": ["“", ["tag"], "” already exists, so the two tags merge."],
+  "0f53cc4187dc1b7e": "New tag name",
+  "0d7587aa4355ec24": ["Delete “", ["tag"], "”?"],
+  "774d31a93128f1b7": [
+    "Remove “",
+    ["tag"],
+    "” from ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ],
+    ", archived ones included? This can’t be undone."
+  ],
+  "9b20df3e21a3d401": "Rename",
+  "aba29e77e52bca46": "Delete",
   "101fae6e491fcc9e": "Dołączane do promptu przy nowych i ponownie generowanych tytułach wątków.",
   "c8d5543577ecec87": "Zresetuj instrukcje tytułów wątków do domyślnych",
   "4a1a459e284d0d3e": "Ograniczaj tytuły do kilku słów. Zaczynaj od głównego tematu.",
@@ -23023,6 +23131,7 @@
   "39194bef4bf64ce3": "ukryj pokaż pasek boczny karty pull requesty zgłoszenia użycie",
   "097214df6550b5b2": "sortuj projekty panel boczny ręcznie utworzone ostatnie",
   "f1057208d1899124": "uśpij gotowe ustawienia czasy później dziś wieczorem jutro w przyszłym tygodniu przypomnij",
+  "0764ea0f3bfa272d": "rename delete remove thread tags labels color order",
   "79cc709a153be9b7": "użycie limit limit zapytań reset obudź odzyskaj kontynuuj",
   "97159b8f9c3349a4": "użycie limit limit zapytań reset odzyskaj kontynuuj",
   "080c4a7ca170d973": "usage quota rate limit pace budget weekly hold delegated scheduled background",
@@ -23388,7 +23497,19 @@
   "ed6d7d499e49f776": ", pracuje",
   "e2d530b6975f1016": "Ukryj powiadomienie o aktualizacji dostawcy",
   "3cef7762c22f5fb1": "Ukryj do zmiany stanu dostawcy",
+  "ca9cd7f672d6160f": [
+    [
+      "count",
+      "plural",
+      {
+        "=1": "Tag",
+        "other": "Tags"
+      }
+    ]
+  ],
   "689aaab6a2ebc383": ["Nowy wątek (", ["shortcut"], ")"],
+  "1bf52a9eceb70756": "Search threads, projects, tags",
+  "c88cc4cab6711bdb": "Search threads, projects and tags",
   "ec7b0cdfbad3781b": "Ostatnie wyszukiwania",
   "864ca44018ff0359": "Wyczyść historię wyszukiwania",
   "fb3e47fd490abb12": "Wyczyść wyszukiwanie wątków",

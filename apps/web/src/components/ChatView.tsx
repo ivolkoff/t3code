@@ -1673,7 +1673,6 @@ export default function ChatView(props: ChatViewProps) {
     panelKey: usageLimitsKey,
     providerInstanceId: activeProviderInstanceId,
     model: activeUsageModel,
-    providerDriver: activeProviderStatus?.driver ?? null,
     providers: providerStatuses,
     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
   });
@@ -3891,12 +3890,13 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
               activeThreadTitle={activeThread.title}
+              activeThreadTags={activeThreadShell?.tags}
+              activeThreadWorkingOn={activeThreadShell?.workingOn}
               activeThreadLinkOrigin={
                 activeThreadShell?.linkOrigin == null
                   ? null
                   : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
               }
-              activeThreadWorkingOn={activeThreadShell?.workingOn}
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
               onOpenThread={onOpenRelatedThreadStable}

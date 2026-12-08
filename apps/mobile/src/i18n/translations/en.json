@@ -8320,6 +8320,21 @@
       }
     ]
   ],
+  "2725b50f24fcd266": "Tags are 64 characters at most.",
+  "f507e91e6dbc20b5": "Tags are one line of text.",
+  "6ca943b6a51997ff": "Already tagged.",
+  "773a2c9c480805f3": "gray",
+  "4f8a4c730ce1e37f": "red",
+  "0d3ad5f24a5a7aba": "orange",
+  "372b7ff09e6be2d5": "amber",
+  "1b6fbaafca18d214": "green",
+  "a2f53c78e6bbf9ec": "teal",
+  "01621bb6ed9ddf54": "blue",
+  "664b4a9b263e148b": "violet",
+  "5eee0ecdcd78be1f": "pink",
+  "a7d42e4826d5b65d": "Never paused when usage runs ahead of pace.",
+  "062de35021567047": "Paused first when usage runs ahead of pace.",
+  "461bc5d18757e57f": "Hidden from thread lists when the hidden thread tags setting lists it.",
   "45fefda8ed839d5d": "Could not synchronize the thread.",
   "da591440b6b0d949": "Could not load earlier activity.",
   "716d2957c562c136": "Work history changed. Retry loading it.",
@@ -10433,6 +10448,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "816a5b426cba009e": "Archive",
+  "a9c744b211a180ea": "Tags",
   "16da8b4d8924a6a2": "Chat",
   "e16a5f04ad34bea6": "Edit scheduled task",
   "fc4d22d805be5987": "Account",
@@ -11380,13 +11396,18 @@
       ]
     }
   ],
+  "05a52bd00b3f932c": ["No threads tagged ", ["tag"]],
+  "c5be0c65f5f72c35": "Choose another tag or clear the filter.",
   "da26d922c7e1895b": ["Force stop ", ["name"]],
   "c4664e872a13bbbb": "Filter threads by environment",
   "52df2c66071357de": "Filter threads by project",
+  "2a2714241a93ff0b": "All tags",
+  "c053f8310e0e86e8": "Filter threads by tag",
   "e0b74d6b4e32d3af": "Reset thread filters",
   "f046283284b14165": "Opens environment settings",
   "c690eb4cecfe1ee0": "Show threads from every environment",
   "95777969dc4e701b": "Show threads from every project",
+  "e37cb8252707ed3e": "Tag",
   "c9490daa2b447b64": "Discard draft?",
   "002002033d8524aa": ["“", ["title"], "” will be removed."],
   "1abf6226cbbaa6cb": "Discard",
@@ -12304,6 +12325,51 @@
     " and cannot be changed here."
   ],
   "ce2136b36f87b655": "Connect this environment to change its settings.",
+  "cd87926647541e22": "Tags unavailable",
+  "6585ed659e78d03a": "Connect to a server to rename or delete tags.",
+  "f53e07fd4e51c7fa": "Update the connected server to rename or delete tags.",
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
+  "3f05f22f63155307": "The tag could not be changed.",
+  "fe7df7dd63a39595": "Could not rename tag",
+  "55eb23101c4be0e5": ["Merge into \"", ["target"], "\"?"],
+  "1ef6a05873a88941": [
+    "\"",
+    ["target"],
+    "\" already exists. Threads tagged \"",
+    ["tag"],
+    "\" move to it."
+  ],
+  "c16daa997ef15f38": "Merge",
+  "735a3126b0140c61": ["Remove \"", ["tag"], "\"?"],
+  "38e1b97e68455348": [
+    "Remove \"",
+    ["tag"],
+    "\" from ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ],
+    "? This can't be undone."
+  ],
+  "cf89b2fc9dcb4561": "Could not delete tag",
+  "42c550438a206e01": "Color",
+  "c8f1a564df775b96": "Rename",
+  "a1a726aaf68cd8bd": "Rename tag",
+  "2e40538b90208ea4": "Rename and delete apply to every thread, including archived ones. Tags show in this order.",
+  "549d973763e349b1": "No tags yet.",
   "982f001ae8ae0e6c": "Add dynamic workflows to mobile",
   "1b3952af39e1aec8": "Layout",
   "68e78f511158f38e": "Touch and hold an item to drag it to another line, or to Hidden to hide it. Tap the title, Branch or Environment to change how it shows. A thread's status, such as Working or Done, shows in place of its time. With the time hidden, the status stays at the end of the top line.",
@@ -12411,6 +12477,13 @@
   "c574c9ec59fa6145": "usage limits",
   "0fd8b9a4441ca901": "auto-resume",
   "4fa5f8de74277060": "thread behavior",
+  "c42486fe693ee06f": "tags",
+  "39d6ef001a57fb7e": "rename tag",
+  "49832140bc92169e": "delete tag",
+  "aaeda1e0eaaa2871": "labels",
+  "321c25f76ad273fc": "thread tags",
+  "341c65554afa0f23": "tag color",
+  "f563804c81930494": "tag order",
   "71f9ecae9e2b676f": "co-authors",
   "b97458947ebf9019": "clone into host folders",
   "a9030c9eba6d00fd": "link machine",
@@ -12992,6 +13065,10 @@
   "fb66d39aaa1fec32": ["Open side chat ", ["title"], ", needs approval"],
   "3ed6c4abd72e6b31": ["Open side chat ", ["title"], ", needs input"],
   "0393de22f4c75ab3": "Side chats",
+  "ec5f9a36dafc69bf": "Could not update tags",
+  "4ddd1e3ea96a8df1": "Close tags",
+  "efe54c2c321cb771": "Search or create a tag",
+  "10b87b78909593b6": ["Create tag \"", ["tag"], "\""],
   "7f2677966de2725a": [["label"], " workflow, ", ["status"]],
   "f59949f88261d67a": "Collapses the workflow",
   "b176915355b94aa1": "Opens the current phase",
@@ -13147,6 +13224,7 @@
     ]
   ],
   "44cce1ae2a0c6181": "Arrange threads…",
+  "b0682a61894cc9c4": "Tags…",
   "76381aba1fa60acd": "Try copying this thread again.",
   "3f2c947ba5cd21d9": "Opens the thread. Swipe left to archive.",
   "efa198520bc8e843": "Opens the thread. Swipe left for archive and snooze actions.",
@@ -13218,6 +13296,7 @@
   ],
   "c28d4acb59f3bc45": "messages queued to send",
   "c222cb94d9e147e5": "regenerating title",
+  "15fb1cb17c0ea36e": ["tagged ", ["tags"]],
   "2dc9aa6d357cd5bd": "Remove queued message",
   "8354df41546ca2a0": [
     [
