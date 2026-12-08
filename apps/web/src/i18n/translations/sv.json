@@ -6616,6 +6616,7 @@
   "5480cdeb9795f7a1": "Ingen ansluten miljö kan lägga till ett projekt",
   "abd95723403df0ca": ["Ny tråd i ", ["project"]],
   "7ad1ff3a368cfe88": "Ny tråd i...",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
   "9a9813c9ac981d18": "Triagera ett ärende",
   "e11e974339bb75ad": "En agent undersöker ett problem i T3 Code och hjälper till att skapa ett ärende",
@@ -6702,6 +6703,18 @@
   "1fe6afb5ec4534b7": "Konfiguration krävs",
   "f94fbc833a41a38e": [
     "Ny tråd i",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
     " ",
     {
       "t": "span",
@@ -7299,6 +7312,25 @@
   "c65de112b48a66ed": "Lägg till parkopplingslänk",
   "bc8ab792af1d656f": "Kör på din dator:",
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "Importerar…",
+  "d732f806391636c1": "Importera",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "Sedan",
   "363b9991fa23d36b": [
     "Hoppa över installationen om du redan har ",
@@ -7804,6 +7836,7 @@
   "b80b9f86f2172c46": "Alla projekt",
   "7f1ecb85ce32596b": "Det gick inte att kopiera grenen",
   "373e4ba119612e4e": "Det gick inte att kopiera tråd-ID",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "Trådens titel får inte vara tom",
   "44d341907571bd4f": "Det gick inte att byta namn på tråden",
   "19180f7cff28da58": "Det gick inte att markera tråden som klar",
@@ -13085,7 +13118,6 @@
   "33d42c9d59f5feb3": "Dina inställningar kunde inte sparas. Försök igen.",
   "271368293f28803c": "Välkommen",
   "6736fa884520a914": "Projekt · när din första agent är redo",
-  "20ef7845b99603bb": "Importerar…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -15607,7 +15639,6 @@
   "7f6d7b2143902b76": "Lista sessioner",
   "0de5bb0237ad2aac": "Importerad",
   "d76b0cdb99764c73": "Importerar",
-  "d732f806391636c1": "Importera",
   "fb985d2dcf1206af": "Tar bort",
   "c6ab5df45811c818": "Ta bort",
   "d39f4427827563b3": "Läs in fler",

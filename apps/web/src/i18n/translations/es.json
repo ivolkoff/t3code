@@ -6672,6 +6672,7 @@
   "5480cdeb9795f7a1": "Ningún entorno conectado puede añadir un proyecto",
   "abd95723403df0ca": ["Nuevo hilo en ", ["project"]],
   "7ad1ff3a368cfe88": "Nuevo hilo en...",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
   "9a9813c9ac981d18": "Analizar un problema",
   "e11e974339bb75ad": "Un agente investiga un problema de T3 Code y te ayuda a abrir una issue",
@@ -6758,6 +6759,18 @@
   "1fe6afb5ec4534b7": "Configuración necesaria",
   "f94fbc833a41a38e": [
     "Nuevo hilo en",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
     " ",
     {
       "t": "span",
@@ -7360,6 +7373,25 @@
   "c65de112b48a66ed": "Añadir enlace de emparejamiento",
   "bc8ab792af1d656f": "Ejecuta en tu equipo:",
   "0ba14e4e920cfa00": "O descarga la app de escritorio",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "Importando…",
+  "d732f806391636c1": "Importar",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "Después",
   "363b9991fa23d36b": [
     "Omite la instalación si ya tienes ",
@@ -7866,6 +7898,7 @@
   "b80b9f86f2172c46": "Todos los proyectos",
   "7f1ecb85ce32596b": "No se pudo copiar la rama",
   "373e4ba119612e4e": "No se pudo copiar el ID del hilo",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "El título del hilo no puede estar vacío",
   "44d341907571bd4f": "No se pudo cambiar el nombre del hilo",
   "19180f7cff28da58": "No se pudo resolver el hilo",
@@ -13142,7 +13175,6 @@
   "33d42c9d59f5feb3": "No se pudieron guardar tus ajustes. Vuelve a intentarlo.",
   "271368293f28803c": "Te damos la bienvenida",
   "6736fa884520a914": "Proyectos · cuando tu primer agente esté listo",
-  "20ef7845b99603bb": "Importando…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -15682,7 +15714,6 @@
   "7f6d7b2143902b76": "Listar sesiones",
   "0de5bb0237ad2aac": "Importada",
   "d76b0cdb99764c73": "Importando",
-  "d732f806391636c1": "Importar",
   "fb985d2dcf1206af": "Eliminando",
   "c6ab5df45811c818": "Eliminar",
   "d39f4427827563b3": "Cargar más",

@@ -6045,6 +6045,7 @@
   "5480cdeb9795f7a1": "没有可添加项目的已连接环境",
   "abd95723403df0ca": ["在 ", ["project"], " 中新建会话"],
   "7ad1ff3a368cfe88": "在以下位置新建会话…",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "不关联项目新建会话",
   "9a9813c9ac981d18": "排查 issue",
   "e11e974339bb75ad": "由智能体排查 T3 Code 的问题并协助提交 issue",
@@ -6141,6 +6142,18 @@
       }
     },
     " 中新建会话"
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
   ],
   "dbc0288da29ce1d4": "正在搜索消息…",
   "360702bf29668cf7": "正在加载文件夹…",
@@ -6723,6 +6736,25 @@
   "c65de112b48a66ed": "添加配对链接",
   "bc8ab792af1d656f": "在你的电脑上运行：",
   "0ba14e4e920cfa00": "或下载桌面应用",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "正在导入…",
+  "d732f806391636c1": "导入",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "然后",
   "363b9991fa23d36b": [
     "如果已安装 ",
@@ -7203,6 +7235,7 @@
   "b80b9f86f2172c46": "所有项目",
   "7f1ecb85ce32596b": "复制分支名失败",
   "373e4ba119612e4e": "复制会话 ID 失败",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "会话标题不能为空",
   "44d341907571bd4f": "重命名会话失败",
   "19180f7cff28da58": "无法将会话标为已搞定",
@@ -12153,7 +12186,6 @@
   "33d42c9d59f5feb3": "无法保存你的设置，请重试。",
   "271368293f28803c": "欢迎",
   "6736fa884520a914": "项目 · 第一个智能体就绪后",
-  "20ef7845b99603bb": "正在导入…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -14512,7 +14544,6 @@
   "7f6d7b2143902b76": "列出运行实例",
   "0de5bb0237ad2aac": "已导入",
   "d76b0cdb99764c73": "正在导入",
-  "d732f806391636c1": "导入",
   "fb985d2dcf1206af": "正在删除",
   "c6ab5df45811c818": "删除",
   "d39f4427827563b3": "加载更多",

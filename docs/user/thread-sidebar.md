@@ -16,6 +16,20 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - Git branch, worktree, and diff controls are hidden (and scratch threads are unavailable if your T3 data directory itself is inside a Git repo).
 - Choose **Turn into project** from the thread menu to promote the folder into a real project in place, then **Initialize Git** if needed.
 
+### Continue a terminal conversation
+
+On web and desktop, right-click a project in the sidebar and choose **Import CLI
+conversation…**, or use **Import CLI conversation into…** in the command palette.
+It lists the Claude Code, Codex and Pi conversations that ran in the project's
+folder on its machine, newest first. Pick one to import it as a thread, or
+**Open** one already in T3 Code.
+
+The thread keeps up to 200 messages of text, without tool activity or
+attachments. Your next message continues the same conversation in that agent.
+On that first message T3 Code also sends a copy of the imported history once.
+The original transcript is not changed. A conversation whose thread you deleted
+cannot be imported again.
+
 ### Start in the background and multi-model runs
 
 - **Background start** (web/desktop): Press `Cmd+Enter` (macOS) or `Ctrl+Enter` (Windows/Linux) in a new thread to submit it and immediately open another draft with the same workspace mode and base branch.

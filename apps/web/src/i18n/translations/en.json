@@ -6543,6 +6543,7 @@
   "5480cdeb9795f7a1": "No connected environment can add a project",
   "abd95723403df0ca": ["New thread in ", ["project"]],
   "7ad1ff3a368cfe88": "New thread in...",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "New thread without a project",
   "9a9813c9ac981d18": "Triage an issue",
   "e11e974339bb75ad": "An agent investigates a T3 Code problem and helps file an issue",
@@ -6629,6 +6630,18 @@
   "1fe6afb5ec4534b7": "Setup Required",
   "f94fbc833a41a38e": [
     "New thread in",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
     " ",
     {
       "t": "span",
@@ -7226,6 +7239,25 @@
   "c65de112b48a66ed": "Add pairing link",
   "bc8ab792af1d656f": "Run on your computer:",
   "0ba14e4e920cfa00": "Or download the desktop app",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "Importing…",
+  "d732f806391636c1": "Import",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "Then",
   "363b9991fa23d36b": [
     "Skip the install if you already have ",
@@ -7727,6 +7759,7 @@
   "b80b9f86f2172c46": "All projects",
   "7f1ecb85ce32596b": "Failed to copy branch",
   "373e4ba119612e4e": "Failed to copy thread ID",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "Thread title cannot be empty",
   "44d341907571bd4f": "Failed to rename thread",
   "19180f7cff28da58": "Failed to settle thread",
@@ -12935,7 +12968,6 @@
   "33d42c9d59f5feb3": "Your settings could not be saved. Try again.",
   "271368293f28803c": "Welcome",
   "6736fa884520a914": "Projects · after your first agent is ready",
-  "20ef7845b99603bb": "Importing…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -15493,7 +15525,6 @@
   "7f6d7b2143902b76": "List sessions",
   "0de5bb0237ad2aac": "Imported",
   "d76b0cdb99764c73": "Importing",
-  "d732f806391636c1": "Import",
   "fb985d2dcf1206af": "Deleting",
   "c6ab5df45811c818": "Delete",
   "d39f4427827563b3": "Load more",

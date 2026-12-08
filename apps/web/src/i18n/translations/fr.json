@@ -6720,6 +6720,7 @@
   "5480cdeb9795f7a1": "Aucun environnement connecté ne peut ajouter de projet",
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
   "9a9813c9ac981d18": "Trier un ticket",
   "e11e974339bb75ad": "Un agent examine un problème de T3 Code et vous aide à ouvrir un ticket",
@@ -6806,6 +6807,18 @@
   "1fe6afb5ec4534b7": "Configuration requise",
   "f94fbc833a41a38e": [
     "Nouveau fil dans",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
     " ",
     {
       "t": "span",
@@ -7407,6 +7420,25 @@
   "c65de112b48a66ed": "Ajouter un lien d’appairage",
   "bc8ab792af1d656f": "Exécutez sur votre ordinateur :",
   "0ba14e4e920cfa00": "Ou téléchargez l’app desktop",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "Import…",
+  "d732f806391636c1": "Importer",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "Puis",
   "363b9991fa23d36b": [
     "Ignorez l’installation si vous avez déjà ",
@@ -7913,6 +7945,7 @@
   "b80b9f86f2172c46": "Tous les projets",
   "7f1ecb85ce32596b": "Échec de la copie de la branche",
   "373e4ba119612e4e": "Échec de la copie de l’ID du fil",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "Le titre du fil ne peut pas être vide",
   "44d341907571bd4f": "Échec du renommage du fil",
   "19180f7cff28da58": "Échec de la clôture du fil",
@@ -13222,7 +13255,6 @@
   "33d42c9d59f5feb3": "Impossible d’enregistrer vos paramètres. Réessayez.",
   "271368293f28803c": "Bienvenue",
   "6736fa884520a914": "Projets · après votre premier agent prêt",
-  "20ef7845b99603bb": "Import…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -15758,7 +15790,6 @@
   "7f6d7b2143902b76": "Lister les sessions",
   "0de5bb0237ad2aac": "Importée",
   "d76b0cdb99764c73": "Import",
-  "d732f806391636c1": "Importer",
   "fb985d2dcf1206af": "Suppression",
   "c6ab5df45811c818": "Supprimer",
   "d39f4427827563b3": "Charger plus",

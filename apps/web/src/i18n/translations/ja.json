@@ -6324,6 +6324,7 @@
   "5480cdeb9795f7a1": "プロジェクトを追加できる接続済みの環境がありません",
   "abd95723403df0ca": [["project"], " で新しいスレッド"],
   "7ad1ff3a368cfe88": "新しいスレッドの作成先...",
+  "2891801cd1270238": ["Import CLI conversation into ", ["project"]],
   "571ffaa4bc0b1432": "プロジェクトなしで新しいスレッド",
   "9a9813c9ac981d18": "問題をトリアージ",
   "e11e974339bb75ad": "エージェントが T3 Code の問題を調査し、Issue の作成を手伝います",
@@ -6418,6 +6419,18 @@
       }
     },
     " で新しいスレッド"
+  ],
+  "de534bf833fe122b": [
+    "Import CLI conversation into",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
   ],
   "dbc0288da29ce1d4": "メッセージを検索しています…",
   "360702bf29668cf7": "フォルダーを読み込んでいます...",
@@ -7004,6 +7017,25 @@
   "c65de112b48a66ed": "ペアリングリンクを追加",
   "bc8ab792af1d656f": "コンピューターで実行:",
   "0ba14e4e920cfa00": "またはデスクトップアプリをダウンロード",
+  "c5e93b48321660ab": "Already in T3 Code",
+  "c0cf020609c6ea3b": [
+    "Continue a Claude Code, Codex or Pi conversation from ",
+    ["project"],
+    " in T3 Code."
+  ],
+  "f0733c136d2a2aa6": "Continue a Claude Code, Codex or Pi conversation from this project in T3 Code.",
+  "d2306cab0ea2aba4": "Filter conversations",
+  "b0d89ef48056927e": "Its T3 thread was deleted",
+  "e5a2c30f2ec3fc56": "Open",
+  "20ef7845b99603bb": "インポートしています…",
+  "d732f806391636c1": "インポート",
+  "29913956244f5a36": "Import CLI conversation",
+  "07ddd60d9e1bccd6": "You need permission to run agents on this machine to import conversations.",
+  "40b678d13e92ec8e": "Finding conversations…",
+  "98eeb44dd1d970ec": "No Claude Code, Codex or Pi conversations found for this folder.",
+  "ef48507efdd40091": "No conversations match.",
+  "064eb99bc5c97759": "Showing the 200 most recent.",
+  "7833d281dd87a391": "Some conversations may be missing.",
   "0e79b7a6508a6286": "次に",
   "363b9991fa23d36b": [
     "すでに ",
@@ -7488,6 +7520,7 @@
   "b80b9f86f2172c46": "すべてのプロジェクト",
   "7f1ecb85ce32596b": "ブランチをコピーできませんでした",
   "373e4ba119612e4e": "スレッド ID をコピーできませんでした",
+  "6ec60751c2393e68": "Import CLI conversation…",
   "98fc8937fe327596": "スレッドのタイトルは空にできません",
   "44d341907571bd4f": "スレッドの名前を変更できませんでした",
   "19180f7cff28da58": "スレッドを対応済みにできませんでした",
@@ -12591,7 +12624,6 @@
   "33d42c9d59f5feb3": "設定を保存できませんでした。もう一度お試しください。",
   "271368293f28803c": "ようこそ",
   "6736fa884520a914": "プロジェクト · 最初のエージェントの準備ができたら",
-  "20ef7845b99603bb": "インポートしています…",
   "e15b25bd53fb80a4": [
     [
       "count",
@@ -14865,7 +14897,6 @@
   "7f6d7b2143902b76": "セッションを一覧表示",
   "0de5bb0237ad2aac": "インポート済み",
   "d76b0cdb99764c73": "インポート中",
-  "d732f806391636c1": "インポート",
   "fb985d2dcf1206af": "削除中",
   "c6ab5df45811c818": "削除",
   "d39f4427827563b3": "さらに読み込む",
