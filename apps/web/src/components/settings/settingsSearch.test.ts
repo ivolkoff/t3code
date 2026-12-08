@@ -156,6 +156,15 @@ describe("searchSettings", () => {
     });
   });
 
+  it("finds archived and settled thread retention rows by their titles", () => {
+    for (const [title, id] of [
+      ["Archive settled threads", "storage-artifacts"],
+      ["Delete archived threads", "storage-artifacts"],
+    ] as const) {
+      expect(searchSettings(title)[0]?.id, title).toBe(id);
+    }
+  });
+
   it("opens Labs search results under All environments", () => {
     const labsItems = filterAvailableSettingsSearchItems({
       hasCloudPublicConfig: true,

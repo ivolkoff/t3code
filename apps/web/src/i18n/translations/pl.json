@@ -21924,6 +21924,20 @@
   "95e2dbc011342486": ["Zmniejsz ", ["label"]],
   "d3f2820b22c3cd5c": [["label"], " w dniach"],
   "878dfa56ffa95ed2": ["Zwiększ ", ["label"]],
+  "e0a122ee36762cfa": [
+    "Threads archived for more than ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " day"],
+        "other": [["count"], " days"]
+      }
+    ],
+    " on ",
+    ["targets"],
+    " will be permanently deleted with their worktrees, now and at every hourly cleanup. A thread whose worktree has uncommitted changes is kept."
+  ],
   "643ce90b70e3e880": "Worktree",
   "6b24800eb19dce6d": "Rotowane logi",
   "d2ec244eb75fd586": "Artefakty przeglądarki",
@@ -22031,6 +22045,12 @@
   "bd4222786f070821": "Usuwaj zapisane przechwyty przeglądarki po tylu dniach. Starsze linki do przechwytów już się nie otworzą.",
   "2c7c50c2fa083703": "Usuwaj stare rotowane logi",
   "9b4cb2120752a649": "Usuwaj nieaktywne rotowane pliki logów po tylu dniach. Bieżące logi są zachowywane.",
+  "51a50d1bf91f5be2": "Archive settled threads",
+  "3c37742b00197a33": "Move threads to the archive this many days after they settle and go untouched. A scheduled task keeps its thread out. Unarchive a thread to bring it back.",
+  "5a4ae65bbd557712": "Delete archived threads",
+  "afe201c6183c6ad0": "Permanently delete archived threads, including ones you archived, and their worktrees this many days after archive or last open. Uncommitted changes or a scheduled task keep a thread.",
+  "1a5d77d9811057c5": "Delete archived threads?",
+  "c4e235c964e2cba3": "Delete threads",
   "80d58a3fd4e4212a": "Projekt",
   "de770505be25f1ff": "Folder",
   "ada7b9a4d96959d2": "Wątek",
@@ -22907,7 +22927,7 @@
   "97338960aeefa5d8": "Czyszczenie worktree",
   "28bd74dbcf420b82": "dysk pamięć automatyczne usuwanie usunięte zarchiwizowane wątki stare nieaktywne scalone dokończone niezmienione worktree przechowywanie dni projekt dziedzicz wyłącz własne",
   "f144f369ccedfeb3": "worktree lokalizacja folder katalog ścieżka napęd zewnętrzny dysk",
-  "4bd0a9f2670abf4d": "dysk pamięć usuwanie stare artefakty przeglądarki zrzuty ekranu przechwytywania rotowane logi czyszczenie przechowywanie",
+  "bd5a7e59d7232086": "disk storage delete old browser artifacts screenshots captures rotated logs cleanup retention archive settled threads delete archived threads",
   "86ec9e3898be8799": "Wartości domyślne projektu i nadpisania",
   "f16215f14985b810": "model obszar roboczy środowiska projekty dziedziczenie checkout",
   "7044ba9a74911be1": "Przegląd projektu",
