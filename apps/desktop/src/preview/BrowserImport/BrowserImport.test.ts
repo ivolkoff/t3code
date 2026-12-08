@@ -51,6 +51,8 @@ const layerRejectedBeforeSession = Layer.succeed(
     clearCache: () => Effect.die("clearCache must not be reached"),
     setUserAgent: () => Effect.die("setUserAgent must not be reached"),
     userAgentMetadata: Effect.succeed(null),
+    emulateDevice: () => Effect.succeed(null),
+    documentDevice: () => Effect.undefined,
   }),
 );
 
@@ -154,6 +156,10 @@ describe("BrowserImport.importCookies", () => {
                   clearCookies: () => Effect.die("clearCookies must not be reached"),
                   cookiesCleared: () => Effect.die("cookiesCleared must not be reached"),
                   clearCache: () => Effect.die("clearCache must not be reached"),
+                  setUserAgent: () => Effect.die("setUserAgent must not be reached"),
+                  userAgentMetadata: Effect.succeed(null),
+                  emulateDevice: () => Effect.succeed(null),
+                  documentDevice: () => Effect.undefined,
                 }),
               ),
               Layer.provide(DesktopManagedPolicy.layerTest()),
