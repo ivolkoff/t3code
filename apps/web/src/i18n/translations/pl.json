@@ -8672,6 +8672,36 @@
   "0f653542ff9c0cae": [["action"], " dla ", ["serverLabel"]],
   "f8725d62bc72896d": "Przełącz tory w sekcji O aplikacji → Tor aktualizacji",
   "048a22fa4de22f96": "Zaktualizuj aplikację desktopową na tym komputerze, aby zaktualizować ten serwer.",
+  "d10945f0dd3af3ae": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["ahead"], " commit ahead, ", ["behind"], " behind upstream"],
+        "other": [["ahead"], " commits ahead, ", ["behind"], " behind upstream"]
+      }
+    ]
+  ],
+  "7f89409a73e658e7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["ahead"], " commit ahead of upstream"],
+        "other": [["ahead"], " commits ahead of upstream"]
+      }
+    ]
+  ],
+  "adc5d3f22624d6dc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["behind"], " commit behind upstream"],
+        "other": [["behind"], " commits behind upstream"]
+      }
+    ]
+  ],
   "8df5e79b235d946a": ["Ponowne generowanie… (", ["count"], ")"],
   "d5c00487eb087c4c": ["Wygeneruj ponownie tytuły (", ["count"], ")"],
   "b94750dcbef2bb4d": ["Odepnij (", ["count"], ")"],

@@ -107,6 +107,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
+  resolveSidebarBranchDivergence,
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
   resolveThreadLastVisitedAt,
@@ -317,6 +318,7 @@ function SidebarThreadTooltip({
   modelInstanceId,
   modelLabel,
   branchMismatch,
+  branchDivergence,
   terminalStatus,
   terminalProcessCount,
 }: {
@@ -335,6 +337,7 @@ function SidebarThreadTooltip({
     threadBranch: string;
     currentBranch: string;
   } | null;
+  branchDivergence: { label: string; description: string } | null;
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
 }) {
@@ -406,6 +409,9 @@ function SidebarThreadTooltip({
           </div>
         ) : null}
         <SidebarThreadHostPressureLine environmentId={thread.environmentId} threadId={thread.id} />
+        {branchDivergence ? (
+          <div className="min-w-0 pl-5 text-foreground/75">{branchDivergence.description}</div>
+        ) : null}
         {branchMismatch ? (
           <div className="flex min-w-0 items-start gap-2 text-warning">
             <CircleAlertIcon aria-hidden className="mt-0.5 size-3 shrink-0 stroke-current" />
@@ -1002,6 +1008,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     activeThreadBranch: thread.branch,
     currentGitBranch: visibleGitStatus?.refName ?? null,
   });
+  const branchDivergence = resolveSidebarBranchDivergence(
+    {
+      status: visibleGitStatus,
+      branch: checkoutThread.branch,
+      worktreePath: checkoutThread.worktreePath,
+    },
+    messages,
+  );
   const prStatus = prStatusIndicator(pr, linkedPullRequestStatus?.sourceControlProvider, messages);
 
   const modelInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
@@ -1031,6 +1045,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       modelInstanceId={modelInstanceId}
       modelLabel={modelLabel}
       branchMismatch={branchMismatch}
+      branchDivergence={branchDivergence}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
     />
@@ -1609,7 +1624,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
           >
             {worktreeIndicator}
-            <span className="flex min-w-0">{branchName}</span>
+            <span className="flex min-w-0">
+              {branchName}
+              {branchDivergence ? (
+                <span aria-label={branchDivergence.description} className="ml-1 shrink-0 font-mono">
+                  {branchDivergence.label}
+                </span>
+              ) : null}
+            </span>
           </span>
         );
       case "terminals":
@@ -2271,6 +2293,14 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
     activeThreadBranch: thread.branch,
     currentGitBranch: visibleGitStatus?.refName ?? null,
   });
+  const branchDivergence = resolveSidebarBranchDivergence(
+    {
+      status: visibleGitStatus,
+      branch: checkoutThread.branch,
+      worktreePath: checkoutThread.worktreePath,
+    },
+    messages,
+  );
   const modelInstanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
   const providerEntry = props.providerEntryByInstanceId.get(modelInstanceId) ?? null;
   const showInstanceBadge =
@@ -2318,6 +2348,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
             modelInstanceId={modelInstanceId}
             modelLabel={modelLabel}
             branchMismatch={branchMismatch}
+            branchDivergence={branchDivergence}
             terminalStatus={terminalStatus}
             terminalProcessCount={runningTerminalIds.length}
           />
