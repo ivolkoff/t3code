@@ -46,6 +46,14 @@ Enable automatic cleanup in **Settings → Worktrees → Cleanup** (off by defau
 - **Manual run**: Click **Delete now** to run rules immediately and inspect what was removed, kept, or orphaned (untracked folders are listed but never auto-deleted).
 - **Captures and logs**: Browser captures and rotated logs have separate machine-wide retention periods.
 
+#### Archive or delete inactive threads
+
+Under **Settings → Maintenance → Artifacts and logs** on web and desktop, **Archive settled threads** moves settled threads to the archive after a period without activity or views. For snoozed threads, the period starts when they wake. **Delete archived threads** permanently deletes threads that remain unopened in the archive, including those you archived yourself. Each rule has its own retention period, applies to the whole machine, and is off by default.
+
+Threads bound to scheduled tasks, with running terminals, or with active or recently active subagents or side chats are skipped. Before deletion, cleanup checks whether the thread's worktree can be removed safely. If it must be kept, such as when it has uncommitted changes or the project's worktree cleanup is **Off**, the thread stays too.
+
+Unarchive a thread to keep it. Turning deletion on, shortening its period, or enabling it on another machine requires confirmation. Use **Delete now** to run the rules immediately and review the results.
+
 ## Keep the default branch current
 
 Enable **Settings → Source control & issues → Automatically pull** to fast-forward clean default-branch checkouts from their configured upstream. Skips checkouts with local changes, untracked files, local commits, other branches, or no upstream.

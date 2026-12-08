@@ -105,6 +105,8 @@ describe("serverSettings helpers", () => {
       worktreeKeepWhen: "uncommitted-changes",
       browserArtifactsAfterDays: null,
       logsAfterDays: 30,
+      threadSettledAfterDays: null,
+      threadArchivedAfterDays: null,
     });
   });
 
