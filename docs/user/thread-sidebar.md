@@ -113,6 +113,16 @@ while the app window is open, even when it is minimized or hidden.
 - **Running dev servers** (web/desktop): The thread details card lists local servers started by the thread's terminals or Claude agent with their ports. Click one to open it in the browser panel, or **Stop** to end it (macOS/Linux only).
 - **Customize thread details**: Right-click the thread details card or open **Settings → Appearance → Thread details** to show/hide rows.
 
+**Pause background work ahead of pace** in **Settings → Threads** keeps a
+usage window from running out early. While a window is more than the set number
+of points ahead of even pace, turns the agent or a scheduled task started, and
+every turn in threads tagged `background`, wait with a **Paused** notice. They
+start on their own once pace catches up, even with auto-resume off; cancel from
+the thread like any scheduled continuation. **Pace limits by tag** gives threads
+with a tag their own number of points, even with the switch off; with several
+tags the lowest wins, so `background` at 0 pauses as soon as it is ahead.
+Threads tagged `critical` always run unless `critical` has a pace limit.
+
 ## Open a thread beside the one you are in
 
 On web and desktop, subagents, side chats, and [threads on linked machines](./remote-access.md#read-a-linked-machines-threads) open as a tab in the right panel by default so your main thread stays visible.

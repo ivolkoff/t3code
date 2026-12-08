@@ -5,6 +5,7 @@ import {
   commitAutoSettleDaysField,
   editAutoSettleDaysField,
   syncAutoSettleDaysField,
+  paceHoldTagOptions,
 } from "./SettingsPanels.logic";
 
 describe("auto-settle days field", () => {
@@ -27,5 +28,16 @@ describe("auto-settle days field", () => {
     const committed = commitAutoSettleDaysField(type(autoSettleDaysField(14), draft));
     expect(committed.submit).toBeNull();
     expect(committed.field.draft).toBe("14");
+  });
+});
+
+describe("paceHoldTagOptions", () => {
+  it("dedupes case-insensitively, puts special tags first and skips configured ones", () => {
+    expect(
+      paceHoldTagOptions(
+        [["Review", " infra "], undefined, ["review", "Critical"], ["Background", "docs"]],
+        [{ tag: "docs" }, { tag: "critical" }],
+      ),
+    ).toEqual(["background", "infra", "review"]);
   });
 });

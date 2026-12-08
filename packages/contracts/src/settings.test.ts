@@ -49,6 +49,8 @@ describe("storage cleanup settings", () => {
       worktreeKeepWhen: "uncommitted-changes",
       browserArtifactsAfterDays: null,
       logsAfterDays: null,
+      threadSettledAfterDays: null,
+      threadArchivedAfterDays: null,
     });
   });
 
@@ -73,7 +75,29 @@ describe("storage cleanup settings", () => {
     expect(() =>
       decodeServerSettingsPatch({ storageCleanup: { worktreeKeepWhen: "unknown" } }),
     ).toThrow();
+    expect(
+      decodeServerSettingsPatch({
+        storageCleanup: { threadSettledAfterDays: 30, threadArchivedAfterDays: 90 },
+      }),
+    ).toEqual({
+      storageCleanup: { threadSettledAfterDays: 30, threadArchivedAfterDays: 90 },
+    });
   });
+});
+
+it("drops hand-edited bad tag entries and keeps the rest of the settings", () => {
+  const settings = decodeServerSettings({
+    hiddenThreadTags: ["private", 123],
+    hideTaggedThreads: true,
+    paceHoldTagThresholds: [
+      { tag: "critical", aheadPercent: 15 },
+      { tag: "low", aheadPercent: 150 },
+      "x",
+    ],
+  });
+  expect(settings.hiddenThreadTags).toEqual(["private"]);
+  expect(settings.hideTaggedThreads).toBe(true);
+  expect(settings.paceHoldTagThresholds).toEqual([{ tag: "critical", aheadPercent: 15 }]);
 });
 
 it("drops a hand-edited bad event hook and keeps the others", () => {
@@ -83,6 +107,25 @@ it("drops a hand-edited bad event hook and keeps the others", () => {
   });
   expect(settings.eventHooks).toEqual([hook]);
   expect(decodeServerSettings({}).eventHooks).toEqual([]);
+});
+
+it("reads tag styles leniently: absent is empty, an unknown color is gray, a bad entry drops", () => {
+  expect(decodeServerSettings({}).threadTagStyles).toEqual([]);
+  const settings = decodeServerSettings({
+    threadTagStyles: [
+      { tag: "critical", color: "red" },
+      { tag: "later", color: "chartreuse" },
+      { tag: "", color: "blue" },
+      { color: "blue" },
+      "loose",
+    ],
+    hideTaggedThreads: true,
+  });
+  expect(settings.threadTagStyles).toEqual([
+    { tag: "critical", color: "red" },
+    { tag: "later", color: "gray" },
+  ]);
+  expect(settings.hideTaggedThreads).toBe(true);
 });
 
 describe("ServerSettings secret providers", () => {
