@@ -19,9 +19,11 @@ import {
   collectLimitPools,
   elapsedShare,
   exhaustedUsageWindow,
+  formatPaceReserve,
   paceHoldUntil,
   paceOf,
   paceRemainingPercent,
+  paceReservePercent,
   resolveNewThreadModelSelection,
   unshownFailedHubAccounts,
 } from "./usageLimits.ts";
@@ -189,6 +191,11 @@ describe("pace", () => {
     expect(paceOf(window, now)).toBe("under");
     expect(paceOf({ ...window, usedPercent: 62 }, now)).toBe("on");
     expect(paceOf({ ...window, usedPercent: 80 }, now)).toBe("ahead");
+    expect(paceReservePercent(window, now)).toBe(20);
+    expect(paceReservePercent({ ...window, usedPercent: 80 }, now)).toBe(-20);
+    expect(formatPaceReserve(20)).toBe("+20%");
+    expect(formatPaceReserve(-20)).toBe("−20%");
+    expect(formatPaceReserve(0)).toBe("0%");
   });
 
   it("holds until even pace reaches usage minus the slack", () => {
@@ -1148,6 +1155,30 @@ describe("/usage-limits", () => {
       plan: "Codex OSS",
     });
     expect(report?.notices).toEqual([]);
+  });
+
+  it("shows only the linked account's quota for a Claude gateway", () => {
+    const claude = provider({
+      instanceId: ProviderInstanceId.make("claude-gateway"),
+      driver: ProviderDriverKind.make("claudeAgent"),
+      usageLimitSourceInstanceId: selected.instanceId,
+      usageLimits: limits,
+    });
+    const otherCodex = { ...selected, instanceId: ProviderInstanceId.make("other-codex") };
+    const providers = [claude, otherCodex, selected];
+
+    expect(
+      collectProviderUsageLimits(claude.instanceId, providers, sources, now)?.accounts.map(
+        (account) => account.instanceId,
+      ),
+    ).toEqual([selected.instanceId]);
+    expect(withUsageLimitsCommands(providers, sources)[0]?.slashCommands).toEqual([
+      expect.objectContaining({ name: "usage-limits" }),
+    ]);
+
+    const missingSource = [claude, otherCodex];
+    expect(collectProviderUsageLimits(claude.instanceId, missingSource, sources, now)).toBeNull();
+    expect(withUsageLimitsCommands(missingSource, sources)[0]?.slashCommands).toEqual([]);
   });
 
   it("supports a source-only provider and keeps duplicates when the native probe failed", () => {

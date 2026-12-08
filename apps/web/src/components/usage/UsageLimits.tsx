@@ -12,9 +12,11 @@ import { useAtomValue } from "@effect/atom-react";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
 import {
+  formatPaceReserve,
   type LimitPace,
   paceOf,
   paceRemainingPercent,
+  paceReservePercent,
   remainingPercent,
   type ResetCreditChoice,
 } from "@t3tools/shared/usageLimits";
@@ -63,19 +65,23 @@ export function barColor(driver: ServerProvider["driver"]): string {
   return presentation?.color ?? "var(--foreground)";
 }
 
-export function PaceIcon({ pace }: { readonly pace: LimitPace }) {
+export function PaceIcon({
+  pace,
+  reserve = null,
+}: {
+  readonly pace: LimitPace;
+  readonly reserve?: number | null;
+}) {
   const Icon = PACE[pace].icon;
   const m = useMessages();
+  const label =
+    reserve === null
+      ? m(PACE[pace].label)
+      : `${m(PACE[pace].label)} (${formatPaceReserve(reserve)})`;
   return (
     <SharedTooltipTrigger
-      render={
-        <span
-          role="img"
-          aria-label={m(PACE[pace].label)}
-          className="inline-flex text-muted-foreground"
-        />
-      }
-      label={m(PACE[pace].label)}
+      render={<span role="img" aria-label={label} className="inline-flex text-muted-foreground" />}
+      label={label}
     >
       <Icon className="size-3.5" aria-hidden />
     </SharedTooltipTrigger>
@@ -242,7 +248,7 @@ export function LimitWindows({
             </span>
             <WindowBar color={color} window={window} now={now} />
             <span className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-              {pace ? <PaceIcon pace={pace} /> : null}
+              {pace ? <PaceIcon pace={pace} reserve={paceReservePercent(window, now)} /> : null}
               <span className="ms-auto shrink-0">{resetsIn ?? ""}</span>
             </span>
           </Fragment>
