@@ -6,8 +6,10 @@ import {
   type OrchestrationV2AppThread,
   ProjectId,
   ProviderInstanceId,
+  type RepositoryIdentity,
   type RuntimeMode,
   type ServerProvider,
+  SourceControlProviderKind,
   ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -16,6 +18,7 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProjectStore from "./ProjectStore.ts";
@@ -218,6 +221,35 @@ it.layer(layerTaskFolderPolicy)("RuntimePolicyV2 in a task folder", (it) => {
         { folders: workspace?.folders.map((folder) => folder.path), roots: workspace?.extraRoots },
         { folders: ["/worktrees/task/tracked/api"], roots: ["/worktrees/task/tracked/api"] },
       );
+    }),
+  );
+});
+
+it.layer(
+  layerTest.pipe(
+    Layer.provide(
+      Layer.succeed(RepositoryIdentityResolver.RepositoryIdentityResolver, {
+        resolve: (cwd) =>
+          Effect.succeed({
+            canonicalKey: cwd,
+            locator: { source: "git-remote", remoteName: "origin", remoteUrl: cwd },
+            provider: SourceControlProviderKind.make(cwd === "/self-hosted" ? "unknown" : "github"),
+          } as RepositoryIdentity),
+      }),
+    ),
+  ),
+)("RuntimePolicyV2 with repository identities", (it) => {
+  it.effect("leaves out pull request linking only on a host with no known pull requests", () =>
+    Effect.gen(function* () {
+      const policy = yield* RuntimePolicy.RuntimePolicyV2;
+      const now = yield* DateTime.now;
+      const linkingIn = (worktreePath: string) =>
+        policy
+          .resolve({ thread: makeThread({ now, worktreePath }), modelSelection })
+          .pipe(Effect.map((resolved) => resolved.pullRequestLinking));
+
+      assert.equal(yield* linkingIn("/self-hosted"), false);
+      assert.equal(yield* linkingIn("/github"), undefined);
     }),
   );
 });
