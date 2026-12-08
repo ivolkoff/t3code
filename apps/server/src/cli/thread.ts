@@ -1,5 +1,6 @@
 import {
   NonNegativeInt,
+  OrchestrationV2DispatchCommandResult,
   OrchestratorMcpFailure,
   OrchestratorMcpThreadListResult,
   OrchestratorMcpThreadReadResult,
@@ -1042,6 +1043,10 @@ const threadStartCommand = Command.make("start", {
     Flag.withDescription("Branch name for the new worktree."),
     Flag.optional,
   ),
+  tag: Flag.String("tag").pipe(
+    Flag.withDescription("Tag the thread. Repeat for more tags."),
+    Flag.atLeast(0),
+  ),
   outputSchema: outputSchemaFlag,
   wait: waitFlag,
   json: jsonFlag,
@@ -1068,6 +1073,7 @@ const threadStartCommand = Command.make("start", {
               title,
               ...(flags.generateTitle || launch.generateTitle ? { generateTitle: true } : {}),
               message,
+              ...(flags.tag.length === 0 ? {} : { tags: flags.tag }),
               ...output,
               ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
               ...(modelSelection === undefined ? {} : { modelSelection }),
@@ -1235,13 +1241,67 @@ const threadWorkingOnCommand = Command.make("working-on", {
   ),
 );
 
+const threadDeleteCommand = Command.make("delete", {
+  ...projectLocationFlags,
+  thread: threadArgument,
+  json: jsonFlag,
+}).pipe(
+  Command.withDescription("Delete a thread permanently. Refused while a turn runs."),
+  Command.withHandler((flags) =>
+    Effect.gen(function* () {
+      const threadId = yield* decodeThreadId(flags.thread);
+      yield* withThreadTools(
+        flags,
+        Effect.fn("cli.thread.delete")(function* (tools) {
+          const deleted = yield* tools.call(
+            "t3_thread_organize",
+            { threadId, action: "delete" },
+            OrchestrationV2DispatchCommandResult,
+          );
+          yield* flags.json ? printJson(deleted) : Console.log("Deleted.");
+        }),
+      );
+    }).pipe(reportThreadErrors),
+  ),
+);
+
+const threadTagCommand = (action: "tag" | "untag") =>
+  Command.make(action, {
+    ...projectLocationFlags,
+    thread: threadArgument,
+    tags: Argument.String("tags").pipe(
+      Argument.withDescription("Tags to add or remove."),
+      Argument.atLeast(1),
+    ),
+  }).pipe(
+    Command.withDescription(
+      action === "tag" ? "Add tags to a thread." : "Remove tags from a thread.",
+    ),
+    Command.withHandler((flags) =>
+      Effect.gen(function* () {
+        const threadId = yield* decodeThreadId(flags.thread);
+        yield* withThreadTools(
+          { ...flags, json: false },
+          Effect.fn("cli.thread.tag")(function* (tools) {
+            for (const tag of flags.tags) {
+              yield* tools.call("t3_thread_organize", { threadId, action, tag }, Schema.Unknown);
+            }
+          }),
+        );
+      }).pipe(reportThreadErrors),
+    ),
+  );
+
 export const threadCommand = Command.make("thread").pipe(
-  Command.withDescription("Start, message, and read threads on the running server."),
+  Command.withDescription("Start, message, read, tag, and delete threads on the running server."),
   Command.withSubcommands([
     threadListCommand,
     threadStartCommand,
     threadSendCommand,
     threadShowCommand,
     threadWorkingOnCommand,
+    threadDeleteCommand,
+    threadTagCommand("tag"),
+    threadTagCommand("untag"),
   ]),
 );
