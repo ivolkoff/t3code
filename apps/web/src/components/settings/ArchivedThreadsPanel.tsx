@@ -15,6 +15,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useThreadActions } from "../../hooks/useThreadActions";
+import { deleteSelectedThreadEntries } from "../Sidebar.logic";
 import { readLocalApi } from "../../localApi";
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
 import { RelativeTime } from "../RelativeTime";
@@ -24,7 +25,7 @@ import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsL
 import { useSearchableSetting } from "./settingsSearch";
 import { ProjectFavicon } from "../ProjectFavicon";
 
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -89,7 +90,7 @@ export function ArchivedThreadsPanel() {
   const gt = useGT();
   const m = useMessages();
   const { scope, groups: projectGroups, environments } = useSettingsScope();
-  const { unarchiveThread, confirmAndDeleteThread } = useThreadActions();
+  const { unarchiveThread, confirmAndDeleteThread, deleteThread } = useThreadActions();
   const pendingActionsRef = useRef(new Set<string>());
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(() => new Set());
   const {
@@ -198,6 +199,7 @@ export function ArchivedThreadsPanel() {
   })();
 
   type ArchivedThread = (typeof archivedGroups)[number]["threads"][number];
+  const archivedThreadCount = archivedGroups.reduce((sum, group) => sum + group.threads.length, 0);
 
   const reportFailure = (result: AtomCommandResult<unknown, unknown> | null, title: string) => {
     if (result?._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
@@ -237,6 +239,69 @@ export function ArchivedThreadsPanel() {
       m(ARCHIVE_ACTIONS.find((entry) => entry.action === action)!.failureTitle),
     );
   };
+
+  const threadKeyOf = (thread: ArchivedThread) =>
+    scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+
+  const deleteArchivedThreads = async (threads: ReadonlyArray<ArchivedThread>, label: string) => {
+    const pending = pendingActionsRef.current;
+    const entries = threads
+      .map((thread) => ({ thread, threadKey: threadKeyOf(thread) }))
+      .filter((entry) => !pending.has(entry.threadKey));
+    const localApi = readLocalApi();
+    if (entries.length === 0 || !localApi) return;
+    const count = entries.length;
+    // Always confirmed, even when single deletes skip it: this clears many histories at once.
+    const confirmed = await settlePromise(() =>
+      localApi.dialogs.confirm(
+        [
+          gt`Delete ${plural(
+            { count },
+            {
+              one: part`${{ count }} archived thread`,
+              other: part`${{ count }} archived threads`,
+            },
+          )} in ${{ label }}?`,
+          gt`This permanently clears conversation history for these threads. Their worktrees are kept unless worktree cleanup on delete is on.`,
+        ].join("\n"),
+        { variant: "destructive" },
+      ),
+    );
+    if (confirmed._tag === "Failure" || !confirmed.value) return;
+    for (const { threadKey } of entries) pending.add(threadKey);
+    setPendingKeys(new Set(pending));
+    const result = await settlePromise(() =>
+      deleteSelectedThreadEntries({
+        entries,
+        delete: ({ thread }, deletedThreadKeys) =>
+          deleteThread(scopeThreadRef(thread.environmentId, thread.id), {
+            deletedThreadKeys,
+            askAboutWorktree: false,
+          }),
+      }),
+    ).finally(() => {
+      for (const { threadKey } of entries) pending.delete(threadKey);
+      setPendingKeys(new Set(pending));
+    });
+    refreshArchivedThreads();
+    reportFailure(
+      result._tag === "Failure" ? result : result.value.firstFailure,
+      gt`Failed to delete archived threads`,
+    );
+  };
+
+  const deleteAllButton = (threads: ReadonlyArray<ArchivedThread>, label: string) => (
+    <Button
+      type="button"
+      variant="destructive-outline"
+      size="compact"
+      disabled={threads.some((thread) => pendingKeys.has(threadKeyOf(thread)))}
+      onClick={() => void deleteArchivedThreads(threads, label)}
+    >
+      <Trash2Icon />
+      <T>Delete all</T>
+    </Button>
+  );
 
   const handleContextMenu = async (
     thread: ArchivedThread,
@@ -342,30 +407,57 @@ export function ArchivedThreadsPanel() {
           />
         </SettingsSection>
       ) : (
-        archivedGroups.map(({ key, project, title, firstRow, threads: projectThreads }, index) => (
+        <>
           <SettingsSection
-            key={key}
-            id={index === 0 ? searchableSetting("archive").id : undefined}
-            title={title}
-            icon={<ProjectFavicon project={project} />}
+            id={searchableSetting("archive").id}
+            title={searchableSetting("archive").title}
           >
-            {Array.from(
-              { length: Math.ceil(projectThreads.length / ARCHIVED_ROW_CHUNK_SIZE) },
-              (_, chunkIndex) => {
-                const start = chunkIndex * ARCHIVED_ROW_CHUNK_SIZE;
-                const rows = projectThreads.slice(start, start + ARCHIVED_ROW_CHUNK_SIZE);
-                return (
-                  <ArchivedThreadChunk
-                    key={chunkIndex}
-                    rowCount={rows.length}
-                    initiallyMounted={firstRow + start < ARCHIVED_ROW_CHUNK_SIZE}
-                    renderRows={() => rows.map(renderRow)}
-                  />
-                );
-              },
-            )}
+            <SettingsRow
+              title={gt`Delete all archived threads`}
+              description={gt`${plural(
+                { threads: archivedThreadCount },
+                {
+                  one: part`${{ threads: archivedThreadCount }} thread`,
+                  other: part`${{ threads: archivedThreadCount }} threads`,
+                },
+              )} in ${plural(
+                { projects: archivedGroups.length },
+                {
+                  one: part`${{ projects: archivedGroups.length }} project`,
+                  other: part`${{ projects: archivedGroups.length }} projects`,
+                },
+              )}.`}
+              control={deleteAllButton(
+                archivedGroups.flatMap((group) => group.threads),
+                gt`all projects`,
+              )}
+            />
           </SettingsSection>
-        ))
+          {archivedGroups.map(({ key, project, title, firstRow, threads: projectThreads }) => (
+            <SettingsSection
+              key={key}
+              title={title}
+              icon={<ProjectFavicon project={project} />}
+              headerAction={deleteAllButton(projectThreads, title)}
+            >
+              {Array.from(
+                { length: Math.ceil(projectThreads.length / ARCHIVED_ROW_CHUNK_SIZE) },
+                (_, chunkIndex) => {
+                  const start = chunkIndex * ARCHIVED_ROW_CHUNK_SIZE;
+                  const rows = projectThreads.slice(start, start + ARCHIVED_ROW_CHUNK_SIZE);
+                  return (
+                    <ArchivedThreadChunk
+                      key={chunkIndex}
+                      rowCount={rows.length}
+                      initiallyMounted={firstRow + start < ARCHIVED_ROW_CHUNK_SIZE}
+                      renderRows={() => rows.map(renderRow)}
+                    />
+                  );
+                },
+              )}
+            </SettingsSection>
+          ))}
+        </>
       )}
     </SettingsPageContainer>
   );
