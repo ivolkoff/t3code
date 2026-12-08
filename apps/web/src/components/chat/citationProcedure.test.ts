@@ -1,4 +1,4 @@
-import { MessageId, RunId } from "@t3tools/contracts";
+import { MessageId, PlanId, RunId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import type { TimelineEntry } from "../../session-logic";
 import {
@@ -219,5 +219,28 @@ describe("resolveCitationPhase", () => {
       _tag: "ready",
       rowId: "cited-row",
     });
+  });
+  it("finds a proposed plan by its item id", () => {
+    const proposedPlan = {
+      id: PlanId.make("plan-1"),
+      runId,
+      planMarkdown: "# Plan",
+      status: "active",
+      createdAt: at,
+      updatedAt: at,
+    } as const;
+    const plan: TimelineEntry = {
+      kind: "proposed-plan",
+      id: messageId,
+      createdAt: at,
+      proposedPlan,
+    };
+    expect(phase({ entries: [plan] })).toEqual({ _tag: "expanding" });
+    expect(
+      phase({
+        entries: [plan],
+        rows: [{ kind: "proposed-plan", id: messageId, createdAt: at, proposedPlan }],
+      }),
+    ).toEqual({ _tag: "ready", rowId: messageId });
   });
 });
