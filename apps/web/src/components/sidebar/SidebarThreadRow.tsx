@@ -57,6 +57,7 @@ import {
   PinOffIcon,
   ShieldQuestionIcon,
   SquarePenIcon,
+  TargetIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
@@ -361,6 +362,16 @@ function SidebarThreadTooltip({
           ) : null
         }
       >
+        {thread.workingOn ? (
+          <div className="flex min-w-0 items-start gap-2">
+            <TargetIcon aria-hidden className="mt-0.5 size-3 shrink-0 stroke-muted-foreground" />
+            <div className="min-w-0 flex-1 wrap-break-word text-foreground/75">
+              <T>
+                Working on: <Var>{thread.workingOn}</Var>
+              </T>
+            </div>
+          </div>
+        ) : null}
         {projectDisplayName ? (
           <div className="flex min-w-0 items-center gap-2">
             {project ? (
@@ -1652,6 +1663,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       .filter((item) => item.node !== null)
       .map((item) => <Fragment key={item.token.key}>{item.node}</Fragment>);
   };
+  const workingOn = thread.workingOn || null;
   const titleLine =
     (["top", "middle", "bottom"] as const).find((line) =>
       props.layout[line].some((token) => token.id === "title"),
@@ -1696,7 +1708,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         },
   );
   const middleFolds = resolvedLines.middle === null;
-  const bottomFolds = resolvedLines.bottom === null;
+  const bottomFolds = resolvedLines.bottom === null && workingOn === null;
   const tokensFor = (line: "top" | "middle" | "bottom") => resolvedLines[line] ?? [];
   // A time that ends the top line sits in the status slot, where hover swaps it for row controls.
   // Read from the layout: agents folded in from another line join after it.
@@ -1719,6 +1731,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
       )}
     >
+      {workingOn !== null ? (
+        <span
+          className="min-w-0 max-w-max basis-0 grow-[100] truncate"
+          dir={textDirection(workingOn)}
+        >
+          {workingOn}
+        </span>
+      ) : null}
       {renderLine("bottom", tokensFor("bottom"))}
     </div>
   );

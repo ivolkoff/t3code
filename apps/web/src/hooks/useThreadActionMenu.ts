@@ -73,10 +73,12 @@ export function useThreadActionMenu(input: {
   readonly projectCwd: string | null;
   /** Omitted where no inline title editor is rendered; the rename item is then disabled. */
   readonly onStartRename?: (() => void) | undefined;
+  readonly onStartWorkingOnEdit?: (() => void) | undefined;
   readonly onFind?: ((threadRef: ScopedThreadRef) => void) | undefined;
   readonly canShareWithGuest: boolean;
 }) {
-  const { threadRef, projectCwd, onStartRename, onFind, canShareWithGuest } = input;
+  const { threadRef, projectCwd, onStartRename, onStartWorkingOnEdit, onFind, canShareWithGuest } =
+    input;
   const router = useRouter();
   const projects = useProjects();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -162,6 +164,9 @@ export function useThreadActionMenu(input: {
       canContinueElsewhere:
         threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+      ...(onStartWorkingOnEdit === undefined || thread.workingOn === undefined
+        ? {}
+        : { workingOn: thread.workingOn }),
     });
     const run = async (action: ThreadActionMenuId) => {
       const api = readLocalApi();
@@ -265,6 +270,9 @@ export function useThreadActionMenu(input: {
           return;
         case "rename":
           onStartRename?.();
+          return;
+        case "edit-working-on":
+          onStartWorkingOnEdit?.();
           return;
         case "regenerate-title": {
           if (isRegeneratingTitle) return;
