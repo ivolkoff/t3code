@@ -1,6 +1,12 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import type { Certificate, Session, WebContents } from "electron";
-import { app, BrowserWindow, session, systemPreferences } from "electron";
+import {
+  app,
+  BrowserWindow,
+  session,
+  systemPreferences,
+  webContents as electronWebContents,
+} from "electron";
 import { msg } from "gt-i18n";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -9,6 +15,7 @@ import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
@@ -20,6 +27,14 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { m } from "../i18n/messages.ts";
 import { resolveSpellCheckerLanguages } from "../window/SpellCheckerLanguages.ts";
+import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
+import {
+  clientHintHeaders,
+  type PreviewUserAgentMetadata,
+  type PreviewUserAgentSettings,
+  resolvePreviewUserAgent,
+  resolvePreviewUserAgentMetadata,
+} from "./previewUserAgent.ts";
 
 const PREVIEW_PARTITION_PREFIX = "persist:t3code-preview-";
 /** Ephemeral partitions omit persist: but retain a product prefix so the webview gate recognizes them. */
@@ -321,6 +336,13 @@ export class BrowserSession extends Context.Service<
     readonly clearCache: (
       partitions?: ReadonlyArray<string>,
     ) => Effect.Effect<void, BrowserSessionCacheClearError>;
+    /** Open tabs send the resolved User-Agent from their next request. */
+    readonly setUserAgent: (settings: PreviewUserAgentSettings) => Effect.Effect<void>;
+    /** Client Hints for the current Chrome preset; null when the preset has none. */
+    readonly userAgentMetadata: Effect.Effect<{
+      readonly userAgent: string;
+      readonly metadata: PreviewUserAgentMetadata;
+    } | null>;
   }
 >()("@t3tools/desktop/preview/BrowserSession") {}
 
@@ -679,6 +701,36 @@ ${{ url: truncateForPrompt(url) }}`),
   };
 
   const sessionsRef = yield* SynchronizedRef.make<ReadonlyMap<string, Session>>(new Map());
+  const engine = {
+    chromeVersion: process.versions.chrome ?? "",
+    platform: yield* HostProcess.Platform,
+    arch: yield* HostProcess.Architecture,
+    systemVersion: process.getSystemVersion?.() ?? "",
+  };
+  const clientSettings = yield* Effect.serviceOption(DesktopClientSettings.DesktopClientSettings);
+  const initialSettings = yield* Option.match(clientSettings, {
+    onNone: () => Effect.succeedNone,
+    onSome: (store) => store.get.pipe(Effect.orElseSucceed(() => Option.none())),
+  });
+  let userAgentOverride = Option.match(initialSettings, {
+    onNone: () => "",
+    onSome: (settings) => resolvePreviewUserAgent(settings, engine),
+  });
+  let userAgentMetadata = Option.match(initialSettings, {
+    onNone: () => null,
+    onSome: (settings) => resolvePreviewUserAgentMetadata(settings, engine),
+  });
+  const nativeUserAgents = new WeakMap<Session, string>();
+  const applyUserAgent = (browserSession: Session): void => {
+    const userAgent = userAgentOverride || nativeUserAgents.get(browserSession);
+    if (userAgent === undefined) return;
+    browserSession.setUserAgent(userAgent);
+    for (const contents of electronWebContents.getAllWebContents()) {
+      if (contents.session === browserSession && !contents.isDestroyed()) {
+        contents.setUserAgent(userAgent);
+      }
+    }
+  };
 
   const getPartition = Effect.fn("BrowserSession.getPartition")(function* (
     scope = "shared",
@@ -720,6 +772,8 @@ ${{ url: truncateForPrompt(url) }}`),
             app.userAgentFallback = previewUserAgent;
           }
           const browserSession = session.fromPartition(partition);
+          nativeUserAgents.set(browserSession, browserSession.getUserAgent());
+          if (userAgentOverride) applyUserAgent(browserSession);
           // Each session has its own dictionaries; the app window's follow the OS the same way.
           if (platform !== "darwin") {
             const spellCheckerLanguages = resolveSpellCheckerLanguages(
@@ -931,9 +985,22 @@ ${{ url: truncateForPrompt(url) }}`),
           browserSession.webRequest.onBeforeSendHeaders(
             { urls: ["http://*/*", "https://*/*"] },
             ({ url, resourceType, requestHeaders }, callback) => {
+              const headers = { ...requestHeaders };
+              const headerName = (wanted: string) =>
+                Object.keys(headers).find((name) => name.toLowerCase() === wanted);
+              if (
+                userAgentMetadata !== null &&
+                isPotentiallyTrustworthy(url) &&
+                headerName("sec-ch-ua") === undefined
+              ) {
+                Object.assign(headers, clientHintHeaders(userAgentMetadata));
+                callback({ requestHeaders: headers });
+                return;
+              }
               callback(
-                (resourceType === "mainFrame" || resourceType === "subFrame") &&
-                  !Object.keys(requestHeaders).some((name) => name.toLowerCase() === "sec-ch-ua") &&
+                !userAgentOverride &&
+                  (resourceType === "mainFrame" || resourceType === "subFrame") &&
+                  headerName("sec-ch-ua") === undefined &&
                   isPotentiallyTrustworthy(url)
                   ? { requestHeaders: { ...requestHeaders, ...clientHints } }
                   : {},
@@ -1024,6 +1091,19 @@ ${{ url: truncateForPrompt(url) }}`),
           }),
         { concurrency: "unbounded", discard: true },
       );
+    }),
+    userAgentMetadata: Effect.sync(() =>
+      userAgentMetadata === null
+        ? null
+        : { userAgent: userAgentOverride, metadata: userAgentMetadata },
+    ),
+    setUserAgent: Effect.fn("BrowserSession.setUserAgent")(function* (settings) {
+      userAgentMetadata = resolvePreviewUserAgentMetadata(settings, engine);
+      const next = resolvePreviewUserAgent(settings, engine);
+      if (next === userAgentOverride) return;
+      userAgentOverride = next;
+      const sessions = yield* SynchronizedRef.get(sessionsRef);
+      for (const browserSession of sessions.values()) applyUserAgent(browserSession);
     }),
   });
 }).pipe(Effect.withSpan("BrowserSession.make"));
