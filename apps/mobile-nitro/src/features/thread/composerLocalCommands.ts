@@ -91,7 +91,7 @@ export function useComposerLocalCommands(threadRef: ScopedThreadRef, hasThread: 
     offersUsageLimits:
       provider !== null &&
       hasProviderUsageLimits(
-        provider.driver,
+        provider.instanceId,
         config?.providers ?? [],
         config?.usageLimitSources ?? [],
       ),

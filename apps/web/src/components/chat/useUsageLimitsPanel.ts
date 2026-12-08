@@ -19,20 +19,11 @@ export function useUsageLimitsPanel(input: {
   readonly panelKey: string | null;
   readonly providerInstanceId: ProviderInstanceId | null;
   readonly model: string | null;
-  readonly providerDriver: ServerProvider["driver"] | null;
   readonly providers: readonly ServerProvider[];
   readonly sources: UsageLimitSourceSnapshots;
 }) {
-  const {
-    environmentId,
-    threadKey,
-    panelKey,
-    providerInstanceId,
-    model,
-    providerDriver,
-    providers,
-    sources,
-  } = input;
+  const { environmentId, threadKey, panelKey, providerInstanceId, model, providers, sources } =
+    input;
   const messages = useMessages();
   const [panel, setPanel] = useState<{
     readonly key: string;
@@ -59,7 +50,7 @@ export function useUsageLimitsPanel(input: {
       : null;
   // Intercept /usage-limits only when Limits has selected-provider data.
   const offered =
-    providerDriver !== null && hasProviderUsageLimits(providerDriver, providers, sources);
+    providerInstanceId !== null && hasProviderUsageLimits(providerInstanceId, providers, sources);
 
   const open = useStableCallback(() => {
     const now = Date.now();

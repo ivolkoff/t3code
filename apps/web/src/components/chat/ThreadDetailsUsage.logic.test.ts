@@ -112,6 +112,32 @@ function shown(
 }
 
 describe("resolveThreadDetailsLimits", () => {
+  it("uses a linked provider's quota and drops it when that source disappears", () => {
+    const source = {
+      ...claudeInstance(limitsAt(35)),
+      instanceId: ProviderInstanceId.make("codex-account"),
+      driver: codex,
+    };
+    const linked = {
+      ...claudeInstance(unsupported),
+      usageLimitSourceInstanceId: source.instanceId,
+    };
+    expect(resolveThreadDetailsLimits(instanceId, null, [linked, source], [], now)).toEqual({
+      kind: "instance",
+      limits: source.usageLimits,
+    });
+    expect(resolveThreadDetailsLimits(instanceId, null, [linked], [], now)).toBeNull();
+    const failedSource = { ...source, usageLimits: unsupported };
+    expect(
+      resolveThreadDetailsLimits(
+        instanceId,
+        null,
+        [linked, failedSource],
+        [hub("Other account", [{ id: "other.json", limits: limitsAt(10) }])],
+        now,
+      ),
+    ).toEqual({ kind: "instance", limits: unsupported });
+  });
   it("pools only the accounts the hub routes the model to, even of another driver", () => {
     const sources = [
       hub("Hub", [
