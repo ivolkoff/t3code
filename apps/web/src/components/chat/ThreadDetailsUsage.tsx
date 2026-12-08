@@ -8,13 +8,14 @@ import {
   type UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import {
+  formatPaceReserve,
   type LimitPace,
   type LimitPoolWindow,
-  paceOf,
   paceRemainingPercent,
+  paceReservePercent,
   remainingPercent,
 } from "@t3tools/shared/usageLimits";
-import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
+import { formatDuration, formatResetsIn, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, useGT, useLocale, useMessages } from "gt-react";
 import { useId, useState, type ReactNode } from "react";
@@ -30,6 +31,7 @@ import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
+import { Row } from "../usage/UsageLimitsPooled";
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
@@ -255,16 +257,14 @@ function LimitRow({
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const left = remainingPercent(window);
-  const pace = paceOf(window, now);
   const timeLeft = paceRemainingPercent(window, now);
-  const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
+  const reserve = paceReservePercent(window, now);
+  const resetsIn = formatResetsIn(window, now, m, "in");
   const details = [
     accountLabel || null,
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
-      : null,
-    window.resetsAt && resetsAt > now
-      ? gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }} · ${{ time: formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m) }}`
+    reserve !== null ? `${gt`Even pace`}: ${formatPaceReserve(reserve)}` : null,
+    window.resetsAt
+      ? `${gt({ context: "when the usage window resets" })`Resets`}: ${formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)}${resetsIn ? ` · ${resetsIn}` : ""}`
       : null,
   ].filter((detail) => detail !== null);
   return (
@@ -278,16 +278,20 @@ function LimitRow({
       description={details}
       opensUsage
       tooltip={
-        <>
-          <span className="text-foreground">
-            {gt`${{ label: window.label }}: ${{ left }}% left`}
-          </span>
-          {details.map((detail) => (
-            <span key={detail} className="text-muted-foreground">
-              {detail}
-            </span>
-          ))}
-        </>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+          <span className="col-span-2 font-medium text-foreground">{window.label}</span>
+          {accountLabel ? (
+            <span className="col-span-2 text-muted-foreground">{accountLabel}</span>
+          ) : null}
+          <Row label={gt({ context: "remaining usage" })`Left`}>{left}%</Row>
+          {window.resetsAt ? (
+            <Row label={gt({ context: "when the usage window resets" })`Resets`}>
+              {formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)}
+              {resetsIn ? ` · ${resetsIn}` : ""}
+            </Row>
+          ) : null}
+          {reserve !== null ? <Row label={gt`Even pace`}>{formatPaceReserve(reserve)}</Row> : null}
+        </div>
       }
     />
   );
