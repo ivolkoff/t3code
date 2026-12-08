@@ -3896,6 +3896,7 @@ export default function ChatView(props: ChatViewProps) {
                   ? null
                   : (delegatedFromEnvironment?.label ?? activeThreadShell.linkOrigin.label)
               }
+              activeThreadWorkingOn={activeThreadShell?.workingOn}
               activeProject={activeProject ?? null}
               parentThreadLink={headerParentThreadLink}
               onOpenThread={onOpenRelatedThreadStable}

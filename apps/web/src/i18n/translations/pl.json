@@ -9579,6 +9579,8 @@
   "8b6b79702f5776bd": "Zmień nazwę wątku",
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "a63790d180d14271": "Wygeneruj ponownie tytuł",
+  "dd17e5b771808502": "Set working-on line…",
+  "647a7c9b1419eeff": "Edit working-on line…",
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
   "37217296b2d03faf": "Przenieś do projektu…",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
@@ -10489,6 +10491,13 @@
   "8db02b98d4297404": ["Działania wątku dla ", ["title"]],
   "6776c8c65bce6d94": [
     "Nowy wątek w ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6e9e23864c3ca8b0": [
+    "Working on: ",
     {
       "i": 1,
       "v": "v"
@@ -12782,6 +12791,7 @@
   "47858a23ae75e538": "Checkout przełączony, ale nie udało się zaktualizować wątku",
   "61538f025c25d18f": "Nie udało się zatrzymać pracy w tle.",
   "7675677d0e0f3d4d": "Ten wątek nie jest już dostępny",
+  "afec2ada6af0b58c": "Failed to dismiss",
   "28b9ab2fb372233a": ["Uśpione, pozostało ", ["remaining"]],
   "5d941e754e3b1b2f": "Uśpione",
   "4a837115df4980bb": "Wybudzanie...",
@@ -12790,6 +12800,8 @@
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
   "728c07da35340d07": "Cofnij dokończenie",
   "a94e98bb5f6ae323": "Wybudzono z uśpienia",
+  "6db4b8cc6315bec9": "Task looks done",
+  "c83302e59dd9c71f": "Settle",
   "cbf009f1ebed77fd": "Ten dostawca nie obsługuje przywracania historii rozmowy. Zamiast tego rozpocznij nowy wątek.",
   "9f12d507f01db6a8": ["Połącz ponownie ", ["environment"], " przed przywracaniem checkpointów."],
   "994ab7ae7bbd56f2": "Przerwij bieżącą turę przed przywracaniem checkpointów.",

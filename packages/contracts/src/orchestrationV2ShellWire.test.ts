@@ -173,6 +173,8 @@ describe("compact shell wire codec", () => {
       blockedOnThreadWait: true,
       pendingGuestMessageCount: 2,
       hasActionableProposedPlan: true,
+      workingOn: "Review compact shell encoding",
+      workingOnDoneAt: t1,
       providerInstanceHistory: [codexInstance, claudeInstance],
       itemCount: 12,
       visibleItemCount: 18,

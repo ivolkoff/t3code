@@ -52,6 +52,7 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
+- **Dock menu** (macOS desktop): Right-click the T3 Code icon to open a thread that needs your approval or input, has failed, or finished since you last viewed it. The menu includes threads from every connected environment while the app window is open, including when it is minimized or hidden.
 
 ### Working section (beta)
 
@@ -63,15 +64,67 @@ On web and desktop, drag a thread in **Active** to change its position. When a t
 
 Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works).
 
-On web and desktop, set **Settings → General → Project order** to **Manual** and drag projects into place in **Settings → Projects**; agent activity will not move them.
+To keep folders in a fixed order, choose **Manual** under **Settings → General → Project order** and drag projects into place in **Settings → Projects**.
+
+## Tag threads
+
+Tags group threads that belong together across projects and states, such as `review`,
+`auth`, or `later`. A thread can carry several tags, and forks keep them.
+
+Open a thread's menu and choose **Tags…**. Check or uncheck as many tags as you like, or
+type to search and create a new one; press Esc or click away when done. On web and
+desktop, clicking a thread's tags in its header and **Edit tags** in the command palette
+open the same list. Tags ignore case, so `bug` and `Bug` are one tag, and a tag keeps the
+spelling it was first created with. Tags are up to 64 characters.
+
+To rename or delete a tag everywhere, open **Settings → Threads → Tags** on web and desktop, or
+**Settings → Tags** on mobile. Both change every thread on that machine, archived ones too, and
+renaming onto an existing tag merges the two.
+
+Three tags are always offered, even before any thread carries them: `critical`, `background`,
+and `private`. Besides those and the tags you placed in settings, the tag picker only suggests
+tags of threads that are not settled or archived. In the same settings page you can give each tag a color and move it up or down;
+tags show in that order everywhere, and tags you have not placed follow alphabetically. Order
+and colors are saved on the machine, so every device connected to it agrees.
+
+To show only tagged threads, pick a tag in the sidebar's filter menu, which lists tags
+below projects and searches both, or use **Filter sidebar by tag** in the command palette.
+On web and desktop, a click picks one tag; Shift+click adds or removes a tag and keeps the
+menu open. The sidebar shows threads with any of the picked tags, inside the picked
+projects. Typing a project or tag name in the sidebar search on web and desktop also lists
+it above matching threads; pick it to filter the same way. Clear the filter with its **×**
+button or **Clear tag filter**. On mobile, use the
+**Tag** option in the thread list's filter menu, and choose **All tags** to clear it.
+Each device remembers its own filter.
+
+Agents can tag their own thread or another one with `t3_thread_organize`, so you can
+ask an agent to "tag this thread `review`". Threads an agent starts can carry tags from
+the start, and scripts can tag threads with `t3 thread tag`.
+
+Tags need a server version with tag support. On older servers, the tag controls are
+hidden.
+
+## Working-on line
+
+A thread can show one line naming the task it works on now, such as a ticket or bug. It
+appears after the title in the thread header, and on web and desktop under the title in the
+two-line sidebar layouts; the compact sidebar shows it when you hover the thread. Agents set it
+on multi-step tasks and clear it when the task is done. To set, change or clear it yourself,
+click the line in the header or choose **Set working-on line…** from the header's thread menu,
+then press Enter; an empty line clears it. Scripts use `t3 thread working-on "$id" "…"` or
+`--clear`.
+
+When the thread's own agent clears its line and the run ends, the timeline shows **Task looks
+done** with **Settle** and **Continue**. Continue dismisses it on every device. Clearing the line
+yourself or from a script does not offer to settle.
 
 ## Settle, snooze, and archive
 
-| Action      | When to use          | Effect                                                                                                                                         |
-| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Settle**  | Task is done for now | Moves to **Settled**; stays searchable; any new message reactivates it. Closes idle terminals (and stops actions with `stopOnSettle: true`).   |
-| **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
-| **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
+| Action      | When to use          | Effect                                                                                                                                                  |
+| ----------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Settle**  | Task is done for now | Moves to **Settled**; stays searchable; any new message reactivates it. Closes idle terminals (and stops actions with `stopOnSettle: true`).            |
+| **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                           |
+| **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archived threads**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
 
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 
@@ -85,16 +138,18 @@ On web and desktop, set **Settings → General → Project order** to **Manual**
 
 ![Dragging down from one thread's Settle button selects the threads below it; releasing settles all of them and the Settled count goes up](./images/drag-to-settle.webp)
 
+### Snooze options
+
+Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
+
+### Clean up archived threads
+
 **Settings → Archived threads** lists archived threads by project. On web and desktop,
 **Delete all** next to a project deletes its archived threads, and **Delete all archived
 threads** deletes every archived thread in the selected scope. Both ask once and cannot be undone;
 their worktrees stay unless worktree cleanup on delete is on.
 
-### Snooze options
-
-Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
-
-Settled threads can also be archived automatically, and archived threads deleted, each after its own period; see Storage cleanup in [Project settings](project-settings.md#storage-cleanup).
+You can also [archive settled threads and delete archived threads automatically](./project-settings.md#archive-or-delete-inactive-threads).
 
 ## Link a pull request
 
@@ -105,27 +160,13 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).
 - **Copy reference**: Copies the linked PR URL if one exists, otherwise a thread link that pastes into any composer as a thread chip. Use **Copy → Thread** (or **Copy thread** on mobile) to force a thread link, or **Thread ID** for scripts and the `t3` CLI.
 
-On macOS desktop, right-click the T3 Code icon in the Dock to see the threads that
-need you, such as approvals, questions, and failures, followed by unseen **Done**
-threads from every connected environment. Choose one to open it. The menu fills in
-while the app window is open, even when it is minimized or hidden.
-
 ## Usage limits, subagents, and thread details
 
 - **Usage limits**: When a provider hits a rate/usage limit (**Limited**), press **Resume** in an empty composer after reset (or send a message). If the provider reports a reset time, choose **Resume at reset** or **Snooze until reset**—or enable defaults in **Settings → Threads** (**Resume after usage limits** / **Snooze until limits reset**).
+- **Pace limits**: Turn on **Pause background work ahead of pace** in **Settings → Threads** to defer agent-started and scheduled turns, including all turns tagged `background`, while usage is more than the configured number of points ahead of even pace. Paused turns start once usage comes back within the threshold. **Pace limits by tag** applies even with the main setting off. The lowest matching tag limit wins. Threads tagged `critical` always run unless you set a limit for that tag.
 - **Subagents**: Follow delegated work from the conversation card or **Agents**. Stopping a parent thread also stops its delegated subagents. Subagents started internally by the provider are read-only; message the parent thread instead.
 - **Running dev servers** (web/desktop): The thread details card lists local servers started by the thread's terminals or Claude agent with their ports. Click one to open it in the browser panel, or **Stop** to end it (macOS/Linux only).
 - **Customize thread details**: Right-click the thread details card or open **Settings → Appearance → Thread details** to show/hide rows.
-
-**Pause background work ahead of pace** in **Settings → Threads** keeps a
-usage window from running out early. While a window is more than the set number
-of points ahead of even pace, turns the agent or a scheduled task started, and
-every turn in threads tagged `background`, wait with a **Paused** notice. They
-start on their own once pace catches up, even with auto-resume off; cancel from
-the thread like any scheduled continuation. **Pace limits by tag** gives threads
-with a tag their own number of points, even with the switch off; with several
-tags the lowest wins, so `background` at 0 pauses as soon as it is ahead.
-Threads tagged `critical` always run unless `critical` has a pace limit.
 
 ## Open a thread beside the one you are in
 
