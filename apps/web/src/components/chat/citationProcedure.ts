@@ -158,7 +158,8 @@ export function citedThreadSnapshot(input: {
       (item.type === "dynamic_tool" &&
         item.id === input.messageId &&
         item.status === "completed" &&
-        sentMessageFromToolItem(item) !== undefined),
+        sentMessageFromToolItem(item) !== undefined) ||
+      (item.type === "proposed_plan" && item.id === input.messageId),
   )?.item;
   const deferredTurnFolds = input.thread.projection.visibleTurnItems.filter(
     (row) => row.item.deferredWork?.deferredTurn === true,
