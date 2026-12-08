@@ -54,17 +54,17 @@ describe("RPC authorization scopes", () => {
     }
   });
 
+  it("keeps event hooks, which run a client's command on the host, behind settings write", () => {
+    for (const method of [WS_METHODS.serverTestEventHook, WS_METHODS.serverGetEventHookRuns]) {
+      expect(requiredScopeForRpcMethod(method)).toBe(AuthSettingsWriteScope);
+    }
+  });
+
   it("lets only a session that operates threads approve sending a feedback report", () => {
     // Guest links have no RPC session, and read-only sessions lack this scope.
     expect(requiredScopeForRpcMethod(WS_METHODS.agentFeedbackAnswerRequest)).toBe(
       AuthOrchestrationOperateScope,
     );
-  });
-
-  it("keeps event hooks, which run a client's command on the host, behind settings write", () => {
-    for (const method of [WS_METHODS.serverTestEventHook, WS_METHODS.serverGetEventHookRuns]) {
-      expect(requiredScopeForRpcMethod(method)).toBe(AuthSettingsWriteScope);
-    }
   });
 
   it("keeps triage, which seeds an agent that reads logs and the database, behind operate scope", () => {

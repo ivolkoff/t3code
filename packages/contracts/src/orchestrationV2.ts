@@ -545,6 +545,16 @@ const OrchestrationV2LastTitleRegeneration = Schema.Struct({
   completedAt: Schema.DateTimeUtc,
 });
 
+export const THREAD_WORKING_ON_MAX_LENGTH = 120;
+
+/** Accepted on input only; stored threads keep a plain string. */
+export const ThreadWorkingOn = TrimmedNonEmptyString.check(
+  Schema.isMaxLength(THREAD_WORKING_ON_MAX_LENGTH),
+  Schema.makeFilter((value) =>
+    /[\p{Cc}]/u.test(value) ? "workingOn must be a single line of text." : true,
+  ),
+);
+
 export const WORKSPACE_MISSING_ERROR_CODE = "t3_workspace_missing";
 
 const MISSING_WORKSPACE_MESSAGE_PREFIX =
@@ -561,15 +571,6 @@ export function missingWorkspacePath(message: string | null | undefined): string
     ? cwd.slice(0, -LEGACY_MISSING_WORKSPACE_MESSAGE_SUFFIX.length)
     : cwd;
 }
-export const THREAD_WORKING_ON_MAX_LENGTH = 120;
-
-/** Accepted on input only; stored threads keep a plain string. */
-export const ThreadWorkingOn = TrimmedNonEmptyString.check(
-  Schema.isMaxLength(THREAD_WORKING_ON_MAX_LENGTH),
-  Schema.makeFilter((value) =>
-    /[\p{Cc}]/u.test(value) ? "workingOn must be a single line of text." : true,
-  ),
-);
 
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,

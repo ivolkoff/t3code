@@ -73,8 +73,8 @@ vi.mock("electron", () => ({
     defaultSession,
     fromPartition,
   },
-  systemPreferences: { getMediaAccessStatus, askForMediaAccess },
   webContents: { getAllWebContents, fromId: () => undefined },
+  systemPreferences: { getMediaAccessStatus, askForMediaAccess },
 }));
 
 import { ClientSettingsSchema } from "@t3tools/contracts";
@@ -339,44 +339,6 @@ describe("BrowserSession", () => {
     }
   });
 
-  it.effect("adds the renderer's client hints to secure navigations, which Electron omits", () =>
-    Effect.gen(function* () {
-      const browserSessions = yield* BrowserSession.BrowserSession;
-      const partition = yield* browserSessions.getPartition("scope-a");
-      yield* browserSessions.getSession("scope-a");
-      const [, listener] =
-        sessions.get(partition)?.webRequest.onBeforeSendHeaders.mock.calls[0] ?? [];
-      const send = (url: string, resourceType: string, requestHeaders: Record<string, string>) => {
-        let response: { requestHeaders?: Record<string, string> } | undefined;
-        listener({ url, resourceType, requestHeaders }, (next: typeof response) => {
-          response = next;
-        });
-        return response;
-      };
-      const hints = BrowserSession.lowEntropyClientHints(
-        process.versions.chrome ?? "",
-        yield* HostProcess.Platform,
-      );
-
-      for (const [url, resourceType] of [
-        ["https://example.com/login", "mainFrame"],
-        ["http://localhost:3000/", "subFrame"],
-        ["http://127.0.0.1:3000/", "mainFrame"],
-      ] as const) {
-        assert.deepStrictEqual(send(url, resourceType, { Accept: "text/html" }), {
-          requestHeaders: { Accept: "text/html", ...hints },
-        });
-      }
-      // Chromium sends no hints to insecure origins, and subresources already carry the renderer's own.
-      assert.deepStrictEqual(send("http://example.com/", "mainFrame", {}), {});
-      assert.deepStrictEqual(send("https://example.com/api", "xhr", {}), {});
-      assert.deepStrictEqual(
-        send("https://example.com/", "mainFrame", { "Sec-CH-UA": '"Chromium";v="1"' }),
-        {},
-      );
-    }).pipe(Effect.provide(layer)),
-  );
-
   it.effect("replaces the User-Agent of sessions and open tabs with the configured one", () => {
     const nativeUserAgent = "Mozilla/5.0 Chrome/146.0.7680.216 Electron/41.5.0 Safari/537.36";
     const configured = "Mozilla/5.0 Chrome/146.0.0.0 Safari/537.36";
@@ -447,6 +409,44 @@ describe("BrowserSession", () => {
       getAllWebContents.mockReturnValue([]);
     }).pipe(Effect.provide(layerConfigured));
   });
+
+  it.effect("adds the renderer's client hints to secure navigations, which Electron omits", () =>
+    Effect.gen(function* () {
+      const browserSessions = yield* BrowserSession.BrowserSession;
+      const partition = yield* browserSessions.getPartition("scope-a");
+      yield* browserSessions.getSession("scope-a");
+      const [, listener] =
+        sessions.get(partition)?.webRequest.onBeforeSendHeaders.mock.calls[0] ?? [];
+      const send = (url: string, resourceType: string, requestHeaders: Record<string, string>) => {
+        let response: { requestHeaders?: Record<string, string> } | undefined;
+        listener({ url, resourceType, requestHeaders }, (next: typeof response) => {
+          response = next;
+        });
+        return response;
+      };
+      const hints = BrowserSession.lowEntropyClientHints(
+        process.versions.chrome ?? "",
+        yield* HostProcess.Platform,
+      );
+
+      for (const [url, resourceType] of [
+        ["https://example.com/login", "mainFrame"],
+        ["http://localhost:3000/", "subFrame"],
+        ["http://127.0.0.1:3000/", "mainFrame"],
+      ] as const) {
+        assert.deepStrictEqual(send(url, resourceType, { Accept: "text/html" }), {
+          requestHeaders: { Accept: "text/html", ...hints },
+        });
+      }
+      // Chromium sends no hints to insecure origins, and subresources already carry the renderer's own.
+      assert.deepStrictEqual(send("http://example.com/", "mainFrame", {}), {});
+      assert.deepStrictEqual(send("https://example.com/api", "xhr", {}), {});
+      assert.deepStrictEqual(
+        send("https://example.com/", "mainFrame", { "Sec-CH-UA": '"Chromium";v="1"' }),
+        {},
+      );
+    }).pipe(Effect.provide(layer)),
+  );
 
   it.effect("grants preview permissions through both the request and check handlers", () =>
     Effect.gen(function* () {

@@ -989,6 +989,22 @@ export const AntigravitySettings = makeProviderSettingsSchema(
         },
       }),
     ),
+    quotaAccount: Schema.Literals(["instance", "native-cli"]).pipe(
+      Schema.withDecodingDefault(Effect.succeed("instance" as const)),
+      Schema.annotateKey({
+        title: "Quota account",
+        description:
+          "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits.",
+        providerSettingsForm: {
+          control: "select",
+          options: [
+            { value: "instance", label: "This T3 Code instance" },
+            { value: "native-cli", label: "Native Antigravity CLI account" },
+          ],
+          visibleWhen: { field: "authMethod", values: ["oauth-personal", "oauth-business"] },
+        },
+      }),
+    ),
     apiKey: SettingsSecretValue.pipe(
       secretSetting,
       Schema.withDecodingDefault(Effect.succeed("")),
@@ -1041,7 +1057,7 @@ export const AntigravitySettings = makeProviderSettingsSchema(
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),
   },
-  { order: ["authMethod", "apiKey", "gcpProject", "gcpLocation", "binaryPath"] },
+  { order: ["authMethod", "quotaAccount", "apiKey", "gcpProject", "gcpLocation", "binaryPath"] },
 );
 export type AntigravitySettings = typeof AntigravitySettings.Type;
 

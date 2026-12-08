@@ -116,6 +116,15 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["Auto-compact after", msg("Auto-compact after")],
   ["Compact idle threads", msg("Compact idle threads")],
   ["Sign-in method", msg("Sign-in method")],
+  ["Quota account", msg("Quota account")],
+  ["This T3 Code instance", msg("This T3 Code instance")],
+  ["Native Antigravity CLI account", msg("Native Antigravity CLI account")],
+  [
+    "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits.",
+    msg(
+      "The native CLI option reads the account signed in to agy on this host. Select it only if that is the account you want to use for this instance's limits.",
+    ),
+  ],
   ["API key", msg("API key")],
   ["GCP project", msg("GCP project")],
   ["GCP location", msg("GCP location")],
