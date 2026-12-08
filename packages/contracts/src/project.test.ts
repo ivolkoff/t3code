@@ -1,9 +1,30 @@
 import { assert, it as effectIt } from "@effect/vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { OrchestrationProjectShell } from "./orchestrationProject.ts";
 
-import { ProjectFaviconPath, ReceivedProjectIcon } from "./project.ts";
+import { ProjectFaviconPath, ProjectScript, ReceivedProjectIcon } from "./project.ts";
+
+describe("project scripts", () => {
+  const decodeScript = Schema.decodeUnknownSync(ProjectScript);
+  const base = { id: "dev", name: "Dev", command: "vp run dev", icon: "build" };
+
+  it("decodes scripts with and without a lucide icon name", () => {
+    expect(decodeScript({ ...base, runOnWorktreeCreate: false })).toEqual({
+      ...base,
+      runOnWorktreeCreate: false,
+    });
+    expect(decodeScript({ ...base, iconName: "rocket", runOnWorktreeCreate: false })).toEqual({
+      ...base,
+      iconName: "rocket",
+      runOnWorktreeCreate: false,
+    });
+    expect(() =>
+      decodeScript({ ...base, iconName: "Rocket", runOnWorktreeCreate: false }),
+    ).toThrow();
+  });
+});
 
 const decodeFaviconPath = Schema.decodeUnknownEffect(ProjectFaviconPath);
 
