@@ -265,22 +265,48 @@ describe("BrowserSession", () => {
       assert.strictEqual(electronApp.userAgentFallback, chromeUserAgent);
       // The app window keeps the identity it had, once, before any preview session exists.
       assert.deepStrictEqual(defaultSession.setUserAgent.mock.calls, [[nativeUserAgent]]);
+      const strippedTeamsUserAgent =
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.7680.216 Safari/537.36";
       for (const browserSession of sessions.values()) {
         assert.strictEqual(browserSession.getUserAgent(), chromeUserAgent);
         assert.strictEqual(browserSession.setUserAgent.mock.calls.length, 0);
         const [, listener] = browserSession.webRequest.onBeforeSendHeaders.mock.calls[0] ?? [];
-        let response: unknown;
-        listener(
-          {
-            url: "https://teams.microsoft.com/v2/",
-            resourceType: "xhr",
-            requestHeaders: { "User-Agent": chromeUserAgent },
-          },
-          (next: unknown) => {
+        const send = (
+          url: string,
+          requestHeaders: Record<string, string>,
+          resourceType = "xhr",
+        ) => {
+          let response: { requestHeaders?: Record<string, string> } | undefined;
+          listener({ url, resourceType, requestHeaders }, (next: typeof response) => {
             response = next;
-          },
+          });
+          return response;
+        };
+        assert.deepStrictEqual(
+          send("https://teams.microsoft.com/v2/", { "User-Agent": chromeUserAgent }),
+          {},
         );
-        assert.deepStrictEqual(response, {});
+        // If a request to a Chrome-only host still carries app/Electron tokens, strip them.
+        for (const key of ["User-Agent", "user-agent"]) {
+          const requestHeaders = { [key]: nativeUserAgent, Accept: "*/*" };
+          assert.deepStrictEqual(send("https://teams.microsoft.com/v2/", requestHeaders), {
+            requestHeaders: { [key]: strippedTeamsUserAgent, Accept: "*/*" },
+          });
+          assert.strictEqual(requestHeaders[key], nativeUserAgent);
+        }
+        for (const url of [
+          "https://login.microsoftonline.com/common",
+          "https://web.whatsapp.com/",
+        ]) {
+          assert.deepStrictEqual(send(url, { "User-Agent": nativeUserAgent }), {
+            requestHeaders: { "User-Agent": strippedTeamsUserAgent },
+          });
+        }
+        assert.deepStrictEqual(send("https://teams.microsoft.com/v2/", { Accept: "*/*" }), {});
+        assert.deepStrictEqual(
+          send("https://example.com/", { "User-Agent": nativeUserAgent, Accept: "*/*" }),
+          {},
+        );
       }
     }).pipe(Effect.provide(layer)),
   );

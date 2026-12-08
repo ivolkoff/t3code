@@ -64,6 +64,19 @@ const externalProtocolPromptUrl = (rawUrl: string | undefined): string | null =>
   }
 };
 
+// These hosts refuse or degrade on the app and Electron User-Agent tokens (Teams error page, Entra hides
+// passkeys, WhatsApp "use Chrome"). Strip them if a custom or unreduced UA still carries them.
+const CHROME_ONLY_URL_PREFIXES = [
+  "https://teams.cloud.microsoft/",
+  "https://teams.microsoft.com/",
+  "https://login.microsoftonline.com/",
+  "https://login.live.com/",
+  "https://web.whatsapp.com/",
+];
+const isChromeOnlyUrl = (url: string) =>
+  CHROME_ONLY_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
+const APP_USER_AGENT_TOKENS = / (?:T3Code\S*|Electron)\/\S+/g;
+
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
 const GREASE_VERSIONS = ["8", "99", "24"];
 
@@ -931,13 +944,27 @@ ${{ url: truncateForPrompt(url) }}`),
           browserSession.webRequest.onBeforeSendHeaders(
             { urls: ["http://*/*", "https://*/*"] },
             ({ url, resourceType, requestHeaders }, callback) => {
-              callback(
-                (resourceType === "mainFrame" || resourceType === "subFrame") &&
-                  !Object.keys(requestHeaders).some((name) => name.toLowerCase() === "sec-ch-ua") &&
-                  isPotentiallyTrustworthy(url)
-                  ? { requestHeaders: { ...requestHeaders, ...clientHints } }
-                  : {},
+              const headers = { ...requestHeaders };
+              const userAgentHeader = Object.keys(headers).find(
+                (name) => name.toLowerCase() === "user-agent",
               );
+              let changed = false;
+              if (userAgentHeader !== undefined && isChromeOnlyUrl(url)) {
+                const stripped = headers[userAgentHeader]!.replace(APP_USER_AGENT_TOKENS, "");
+                if (stripped !== headers[userAgentHeader]) {
+                  headers[userAgentHeader] = stripped;
+                  changed = true;
+                }
+              }
+              if (
+                (resourceType === "mainFrame" || resourceType === "subFrame") &&
+                !Object.keys(headers).some((name) => name.toLowerCase() === "sec-ch-ua") &&
+                isPotentiallyTrustworthy(url)
+              ) {
+                Object.assign(headers, clientHints);
+                changed = true;
+              }
+              callback(changed ? { requestHeaders: headers } : {});
             },
           );
           return browserSession;
