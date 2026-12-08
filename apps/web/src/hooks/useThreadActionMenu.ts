@@ -35,11 +35,13 @@ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { openThreadWorkspaceDialog, readCanMoveThreadWorkspace } from "../state/threadWorkspace";
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
 import { threadEnvironment } from "../state/threads";
+import { openThreadTagPicker } from "../state/threadTagPicker";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readEnvironmentSupportsThreadTags,
   readThreadShell,
   useProjects,
 } from "../state/entities";
@@ -133,6 +135,7 @@ export function useThreadActionMenu(input: {
       autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
       snooze: configLoaded,
       pinning: configLoaded,
+      threadTags: readEnvironmentSupportsThreadTags(threadRef.environmentId),
       titleRegeneration: configLoaded,
     };
     const isRegeneratingTitle = thread.titleRegeneration != null;
@@ -163,7 +166,7 @@ export function useThreadActionMenu(input: {
         threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
     });
-    const run = async (action: ThreadActionMenuId) => {
+    const run = async (action: ThreadActionMenuId, position?: { x: number; y: number }) => {
       const api = readLocalApi();
       if (!api) return;
       if (
@@ -262,6 +265,9 @@ export function useThreadActionMenu(input: {
           await reportFailure(m(msg("Failed to update auto-settle")), () =>
             setThreadAutoSettle(threadRef, action === "auto-settle:enabled"),
           );
+          return;
+        case "tags":
+          openThreadTagPicker(threadRef, position);
           return;
         case "rename":
           onStartRename?.();
@@ -401,7 +407,7 @@ export function useThreadActionMenu(input: {
       }
       const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
       if (clicked._tag === "Failure" || clicked.value === null) return;
-      await menu.run(clicked.value);
+      await menu.run(clicked.value, position);
     })();
   };
 

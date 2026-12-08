@@ -18,6 +18,7 @@ function makeConfig(
     }>;
     readonly machine?: "laptop" | "desktop" | "server";
     readonly threadAutoSettleOptOut?: boolean;
+    readonly threadTags?: boolean;
     readonly snoozePresets?: ReadonlyArray<SnoozePresetSetting> | undefined;
   } = {},
 ): ServerConfig {
@@ -26,10 +27,12 @@ function makeConfig(
       options.providers ?? [{ instanceId: "codex", driver: "codex", displayName: "Codex" }]
     ).map((provider) => ({ enabled: true, ...provider })),
     environment: {
-      capabilities:
-        options.threadAutoSettleOptOut === undefined
+      capabilities: {
+        ...(options.threadAutoSettleOptOut === undefined
           ? {}
-          : { threadAutoSettleOptOut: options.threadAutoSettleOptOut },
+          : { threadAutoSettleOptOut: options.threadAutoSettleOptOut }),
+        ...(options.threadTags === undefined ? {} : { threadTags: options.threadTags }),
+      },
       platform: { machine: options.machine ?? "laptop" },
     },
     settings:
@@ -55,6 +58,7 @@ describe("createThreadListEnvironmentsAtom", () => {
         ],
         machine: index % 3 === 0 ? "desktop" : "laptop",
         threadAutoSettleOptOut: index % 2 === 0,
+        threadTags: index % 2 === 0,
         snoozePresets: [{ kind: "after", minutes: 60 }],
       });
 
@@ -95,6 +99,7 @@ describe("createThreadListEnvironmentsAtom", () => {
           initial.titleRegenerationEnvironmentIds,
         );
         expect(current.snoozePresetsByEnvironmentId).toBe(initial.snoozePresetsByEnvironmentId);
+        expect(current.tagEnvironmentIds).toBe(initial.tagEnvironmentIds);
         expect(current.pinReorderEnvironmentIds).not.toBe(previous.pinReorderEnvironmentIds);
         expect(current.activeReorderEnvironmentIds).not.toBe(previous.activeReorderEnvironmentIds);
         expect(current.pinReorderEnvironmentIds.has(hostId)).toBe(true);
@@ -251,6 +256,42 @@ describe("createThreadListEnvironmentsAtom", () => {
       expect(afterCapability.snoozePresetsByEnvironmentId).toBe(
         afterMachine.snoozePresetsByEnvironmentId,
       );
+
+      registry.set(
+        configsAtom,
+        new Map([
+          [
+            hostA,
+            {
+              ...configACapability,
+              environment: {
+                ...configACapability.environment,
+                capabilities: { ...configACapability.environment.capabilities, threadTags: true },
+              },
+            },
+          ],
+          [hostB, configB],
+        ]),
+      );
+      const afterTags = registry.get(environmentsAtom);
+      expect(afterTags.tagEnvironmentIds.has(hostA)).toBe(true);
+      expect(afterTags.providersByEnvironmentId).toBe(afterCapability.providersByEnvironmentId);
+      expect(afterTags.machineByEnvironmentId).toBe(afterCapability.machineByEnvironmentId);
+      expect(afterTags.settlementEnvironmentIds).toBe(afterCapability.settlementEnvironmentIds);
+      expect(afterTags.pinReorderEnvironmentIds).toBe(afterCapability.pinReorderEnvironmentIds);
+      registry.set(
+        configsAtom,
+        new Map([
+          [hostA, configACapability],
+          [hostB, configB],
+        ]),
+      );
+      const withoutTags = registry.get(environmentsAtom);
+      expect(withoutTags.tagEnvironmentIds.has(hostA)).toBe(false);
+      expect(withoutTags.providersByEnvironmentId).toBe(afterCapability.providersByEnvironmentId);
+      expect(withoutTags.machineByEnvironmentId).toBe(afterCapability.machineByEnvironmentId);
+      expect(withoutTags.settlementEnvironmentIds).toBe(afterCapability.settlementEnvironmentIds);
+      expect(withoutTags.pinReorderEnvironmentIds).toBe(afterCapability.pinReorderEnvironmentIds);
 
       // 4. Snooze preset change (including undefined -> explicit array -> empty array) updates only snoozePresetsByEnvironmentId.
       const configASnooze = makeConfig({

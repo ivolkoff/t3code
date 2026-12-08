@@ -45,11 +45,14 @@ Tools that act as a running T3 thread (`delegate_task`, `create_threads`, `reque
 On the server machine itself, drive threads directly without OAuth:
 
 ```sh
-id=$(t3 thread start . "Find why the tests are slow")
+id=$(t3 thread start . "Find why the tests are slow" --tag perf)
 t3 thread send "$id" "Now fix it" --wait
 t3 thread show "$id"
 t3 thread list
+t3 thread untag "$id" perf
 ```
 
 - Pass `--worktree <base-branch>`, `--title` / `--generate-title`, `--provider <id> --model <slug>`, `--option id=value` (e.g. `reasoningEffort=high` for Codex, `effort=high` for Claude), or `-` to read the prompt from stdin.
 - `--wait` prints the reply and exits `1` on failure/stop or `2` when waiting for user input. Add `--json` for structured output including the thread ID.
+
+Repeat `--tag` to tag a new thread; `t3 thread tag` and `t3 thread untag` take a thread id and one or more tags.

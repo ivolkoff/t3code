@@ -29,6 +29,9 @@ import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
+import { ThreadTagChips } from "../ThreadTagChips";
+import { useServerConfigs } from "../../state/entities";
+import { openThreadTagPicker } from "../../state/threadTagPicker";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
@@ -56,6 +59,7 @@ interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
   activeThreadTitle: string;
+  activeThreadTags?: ReadonlyArray<string> | undefined;
   activeThreadLinkOrigin?: string | null | undefined;
   isServerThread: boolean;
   activeProject: EnvironmentProject | null;
@@ -81,6 +85,7 @@ export const ChatHeader = memo(function ChatHeader({
   activeThreadEnvironmentId,
   activeThreadId,
   activeThreadTitle,
+  activeThreadTags,
   activeThreadLinkOrigin,
   isServerThread,
   activeProject,
@@ -109,6 +114,10 @@ export const ChatHeader = memo(function ChatHeader({
     AuthOrchestrationOperateScope,
   );
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+  const serverConfigs = useServerConfigs();
+  const canEditTags =
+    canOperateThread &&
+    serverConfigs.get(activeThreadEnvironmentId)?.environment.capabilities.threadTags === true;
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -378,6 +387,7 @@ export const ChatHeader = memo(function ChatHeader({
                   type="button"
                   aria-label={gt`Thread actions for ${{ title: activeThreadTitle }}`}
                   aria-haspopup="menu"
+                  data-thread-tag-title
                   onClick={openMenuFromTitle}
                   onDoubleClick={canOperateThread ? handleTitleDoubleClick : undefined}
                   className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -408,6 +418,21 @@ export const ChatHeader = memo(function ChatHeader({
               <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
+          {renamingTitle === null ? (
+            canEditTags && (activeThreadTags?.length ?? 0) > 0 ? (
+              <button
+                type="button"
+                aria-label={gt("Edit tags: {tags}", { tags: activeThreadTags?.join(", ") ?? "" })}
+                data-thread-tag-chips
+                className="flex min-w-0 shrink cursor-pointer rounded-sm p-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                onClick={(event) => openThreadTagPicker(activeThreadRef, event.currentTarget)}
+              >
+                <ThreadTagChips environmentId={activeThreadEnvironmentId} tags={activeThreadTags} />
+              </button>
+            ) : (
+              <ThreadTagChips environmentId={activeThreadEnvironmentId} tags={activeThreadTags} />
+            )
+          ) : null}
           {renamingTitle === null && activeThreadLinkOrigin ? (
             <SharedTooltipTrigger
               render={<Badge variant="info" size="sm" />}

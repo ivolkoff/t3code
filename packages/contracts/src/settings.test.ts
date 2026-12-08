@@ -76,6 +76,34 @@ describe("storage cleanup settings", () => {
   });
 });
 
+it("drops a hand-edited non-string hidden tag and keeps the rest of the settings", () => {
+  const settings = decodeServerSettings({
+    hiddenThreadTags: ["private", 123],
+    hideTaggedThreads: true,
+  });
+  expect(settings.hiddenThreadTags).toEqual(["private"]);
+  expect(settings.hideTaggedThreads).toBe(true);
+});
+
+it("reads tag styles leniently: absent is empty, an unknown color is gray, a bad entry drops", () => {
+  expect(decodeServerSettings({}).threadTagStyles).toEqual([]);
+  const settings = decodeServerSettings({
+    threadTagStyles: [
+      { tag: "critical", color: "red" },
+      { tag: "later", color: "chartreuse" },
+      { tag: "", color: "blue" },
+      { color: "blue" },
+      "loose",
+    ],
+    hideTaggedThreads: true,
+  });
+  expect(settings.threadTagStyles).toEqual([
+    { tag: "critical", color: "red" },
+    { tag: "later", color: "gray" },
+  ]);
+  expect(settings.hideTaggedThreads).toBe(true);
+});
+
 describe("ServerSettings secret providers", () => {
   it("stores a provider environment secret reference in a layout older builds still decode", () => {
     const providerInstances = (secret: unknown) => ({

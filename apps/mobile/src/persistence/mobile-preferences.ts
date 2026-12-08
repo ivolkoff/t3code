@@ -61,6 +61,7 @@ const isHostPressureDismissal = Schema.is(HostPressureDismissal);
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
   projectKey: Schema.NullOr(Schema.String),
+  tag: Schema.optional(Schema.NullOr(Schema.String)),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 

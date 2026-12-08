@@ -146,6 +146,15 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`vibration`,
     msg({ context: "settings search keyword" })`vibrate`,
   ],
+  SettingsTags: [
+    msg({ context: "settings search keyword" })`tags`,
+    msg({ context: "settings search keyword" })`rename tag`,
+    msg({ context: "settings search keyword" })`delete tag`,
+    msg({ context: "settings search keyword" })`labels`,
+    msg({ context: "settings search keyword" })`thread tags`,
+    msg({ context: "settings search keyword" })`tag color`,
+    msg({ context: "settings search keyword" })`tag order`,
+  ],
   SettingsArchive: [
     msg({ context: "settings search keyword" })`archive`,
     msg({ context: "settings search keyword" })`archived`,
