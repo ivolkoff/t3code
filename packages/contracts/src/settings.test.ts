@@ -76,6 +76,21 @@ describe("storage cleanup settings", () => {
   });
 });
 
+it("drops hand-edited bad tag entries and keeps the rest of the settings", () => {
+  const settings = decodeServerSettings({
+    hiddenThreadTags: ["private", 123],
+    hideTaggedThreads: true,
+    paceHoldTagThresholds: [
+      { tag: "critical", aheadPercent: 15 },
+      { tag: "low", aheadPercent: 150 },
+      "x",
+    ],
+  });
+  expect(settings.hiddenThreadTags).toEqual(["private"]);
+  expect(settings.hideTaggedThreads).toBe(true);
+  expect(settings.paceHoldTagThresholds).toEqual([{ tag: "critical", aheadPercent: 15 }]);
+});
+
 describe("ServerSettings secret providers", () => {
   it("stores a provider environment secret reference in a layout older builds still decode", () => {
     const providerInstances = (secret: unknown) => ({
