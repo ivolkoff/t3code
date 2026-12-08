@@ -127,6 +127,8 @@ describe("command permissions", () => {
       method: WS_METHODS.serverCheckSecretSource,
       scopes: [AuthSettingsWriteScope, AuthProvidersManageScope],
     },
+    { method: WS_METHODS.serverTestEventHook, scopes: [AuthSettingsWriteScope] },
+    { method: WS_METHODS.serverGetEventHookRuns, scopes: [AuthSettingsWriteScope] },
   ])("requires every destination grant in $scopes for $method", ({ method, scopes }) =>
     Effect.gen(function* () {
       const registry = yield* setup;

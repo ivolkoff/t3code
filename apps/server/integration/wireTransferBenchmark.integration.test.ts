@@ -134,6 +134,7 @@ import * as ProjectStore from "../src/orchestration-v2/ProjectStore.ts";
 import * as ProjectionStore from "../src/orchestration-v2/ProjectionStore.ts";
 import * as ProviderSessionManager from "../src/orchestration-v2/ProviderSessionManager.ts";
 import * as PullRequestSyncReactor from "../src/orchestration-v2/PullRequestSyncReactor.ts";
+import * as EventHooks from "../src/eventHooks/EventHooks.ts";
 import * as ThreadIssueService from "../src/orchestration-v2/ThreadIssueService.ts";
 import * as ThreadLaunchService from "../src/orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../src/orchestration-v2/ThreadManagementService.ts";
@@ -1308,6 +1309,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
 
       const layerUnusedServices = Layer.mergeAll(
         Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
+        Layer.mock(EventHooks.EventHooks)({}),
         Layer.mock(DocumentText.DocumentText)({}),
         Layer.mock(ServerSecretStore.ServerSecretStore)({}),
         Layer.mock(SecretCheck.SecretCheck)({}),

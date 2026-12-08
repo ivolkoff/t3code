@@ -16326,6 +16326,53 @@
       }
     ]
   ],
+  "69502f0164079a6c": [["ms"], " ms"],
+  "55f546acec9ace72": [["seconds"], " s"],
+  "c17ca99c2b7ea510": "Timed out after 30 s",
+  "94ada211f89e5e8f": "Failed to start",
+  "d05f18b186ecd6c6": "Killed",
+  "744a63b145a5c4b3": ["exit ", ["code"]],
+  "3535fc66864f5264": "Test",
+  "87a93dc65bf893a4": "Turn started",
+  "021c56f9bee68c2e": "Turn completed",
+  "0402a1eb52686023": "Turn failed",
+  "5ca39cd25e2976a6": "Event hooks",
+  "62d3692ed396cb10": "Choose one environment to configure its event hooks.",
+  "9025be40db4cc87f": ["이 연결에는 ", ["environment"], "의 설정을 변경할 권한이 없습니다."],
+  "10c067833d411c55": ["Event for hook ", ["number"]],
+  "ac36597b26334610": ["Command for hook ", ["number"]],
+  "e46b2981993d6492": ["Enable hook ", ["number"]],
+  "ecea0195303bda42": "Testing…",
+  "c67647a1cb361634": "Test",
+  "68210315b33d72c7": ["Remove hook ", ["number"]],
+  "f20b780938015366": "Show output",
+  "ea1653ea434f6f5d": "Add hook",
+  "8da2cb2319c96a81": "Discard",
+  "b5c7e6dcb1ce5a6c": [
+    "Run a shell command on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " when a thread starts, finishes, fails, or needs approval or input. The event arrives as JSON on stdin and",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "T3_*"
+    },
+    " variables."
+  ],
+  "a2aa929b4c23ea4f": [
+    "Run a shell command on this environment when a thread starts, finishes, fails, or needs approval or input. The event arrives as JSON on stdin and",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "T3_*"
+    },
+    " variables."
+  ],
   "fef2638aa5e797f4": "전체 오류 표시",
   "66900542779613c5": ["\"", ["font"], "\"은(는) 고정폭 글꼴이 아닙니다"],
   "dda62607690bac8e": "코드와 터미널에는 고정폭 글꼴이 필요하므로 현재 글꼴을 유지했습니다.",
@@ -19418,7 +19465,6 @@
   "ae8232a856c7a755": "OpenTelemetry 내보내기",
   "56658a30ce5e5c0a": "원격 분석 내보내기를 구성할 환경을 하나 선택하세요.",
   "94c6908fba9b107a": "저장되었습니다. 적용하려면 서버를 다시 시작하세요.",
-  "9025be40db4cc87f": ["이 연결에는 ", ["environment"], "의 설정을 변경할 권한이 없습니다."],
   "cf24fc99165c6b36": "HTTP 또는 HTTPS 엔드포인트를 입력하거나, 내보내기를 끄려면 비워 두세요.",
   "87fb0a5eaba4f3c3": ["실행 중: ", ["url"]],
   "e5de18ea241cee1e": "실행: 꺼짐",
@@ -20344,6 +20390,7 @@
   "52cc0414cbdbfbcf": "온보딩 설정 첫 실행 시작하기 에이전트 프로젝트 가져오기",
   "c3bdc69d53bbc007": "개인정보 처리방침",
   "0c46d104588a93ed": "원격 분석 분석 사용 데이터 추적 법적 옵트아웃",
+  "509c6a4c1160b2fd": "hook webhook script command notify shell automation",
   "4a235d1b7925d25e": "OTel OTLP 원격 분석 내보내기 엔드포인트 로그 추적 메트릭 Grafana",
   "ed563ada609c0b4a": "로그 추적 프로세스 리소스 기록 실패 스팬 cpu 메모리",
   "6d39b0ef101b8992": "보고 버그 문제 t3 팀 보내기 피드백 에이전트 도구 자동 내가 요청할 때",

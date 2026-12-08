@@ -17366,6 +17366,57 @@
       }
     ]
   ],
+  "69502f0164079a6c": [["ms"], " ms"],
+  "55f546acec9ace72": [["seconds"], " s"],
+  "c17ca99c2b7ea510": "Timed out after 30 s",
+  "94ada211f89e5e8f": "Failed to start",
+  "d05f18b186ecd6c6": "Killed",
+  "744a63b145a5c4b3": ["exit ", ["code"]],
+  "3535fc66864f5264": "Test",
+  "87a93dc65bf893a4": "Turn started",
+  "021c56f9bee68c2e": "Turn completed",
+  "0402a1eb52686023": "Turn failed",
+  "5ca39cd25e2976a6": "Event hooks",
+  "62d3692ed396cb10": "Choose one environment to configure its event hooks.",
+  "9025be40db4cc87f": [
+    "Cette connexion n’est pas autorisée à modifier les paramètres sur ",
+    ["environment"],
+    "."
+  ],
+  "10c067833d411c55": ["Event for hook ", ["number"]],
+  "ac36597b26334610": ["Command for hook ", ["number"]],
+  "e46b2981993d6492": ["Enable hook ", ["number"]],
+  "ecea0195303bda42": "Testing…",
+  "c67647a1cb361634": "Test",
+  "68210315b33d72c7": ["Remove hook ", ["number"]],
+  "f20b780938015366": "Show output",
+  "ea1653ea434f6f5d": "Add hook",
+  "8da2cb2319c96a81": "Discard",
+  "b5c7e6dcb1ce5a6c": [
+    "Run a shell command on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " when a thread starts, finishes, fails, or needs approval or input. The event arrives as JSON on stdin and",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "T3_*"
+    },
+    " variables."
+  ],
+  "a2aa929b4c23ea4f": [
+    "Run a shell command on this environment when a thread starts, finishes, fails, or needs approval or input. The event arrives as JSON on stdin and",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "T3_*"
+    },
+    " variables."
+  ],
   "fef2638aa5e797f4": "Afficher l’erreur complète",
   "66900542779613c5": ["« ", ["font"], " » n’est pas à chasse fixe"],
   "dda62607690bac8e": "Le code et le terminal nécessitent une police à chasse fixe, la police actuelle a donc été conservée.",
@@ -20558,11 +20609,6 @@
   "ae8232a856c7a755": "Export OpenTelemetry",
   "56658a30ce5e5c0a": "Choisissez un environnement pour configurer ses exports de télémétrie.",
   "94c6908fba9b107a": "Enregistré. Redémarrez le serveur pour appliquer.",
-  "9025be40db4cc87f": [
-    "Cette connexion n’est pas autorisée à modifier les paramètres sur ",
-    ["environment"],
-    "."
-  ],
   "cf24fc99165c6b36": "Saisissez un point de terminaison HTTP ou HTTPS, ou laissez vide pour désactiver l’export.",
   "87fb0a5eaba4f3c3": ["En cours : ", ["url"]],
   "e5de18ea241cee1e": "Exécution : désactivée",
@@ -21514,6 +21560,7 @@
   "52cc0414cbdbfbcf": "prise en main configuration premier lancement démarrer agents importer projets",
   "c3bdc69d53bbc007": "Politique de confidentialité",
   "0c46d104588a93ed": "télémétrie analytique données d’utilisation suivi mentions légales refuser",
+  "509c6a4c1160b2fd": "hook webhook script command notify shell automation",
   "4a235d1b7925d25e": "OTel OTLP télémétrie export points de terminaison journaux traces métriques Grafana",
   "ed563ada609c0b4a": "journaux traces processus historique des ressources échecs spans cpu mémoire",
   "6d39b0ef101b8992": "rapport bug problème t3 équipe envoyer retour agents outils automatique à ma demande",
