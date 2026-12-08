@@ -21,6 +21,7 @@ import { msg, useGT, useLocale, useMessages } from "gt-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { usePrimarySettings } from "../../hooks/useSettings";
+import { providerClients } from "../settings/providerDriverMeta";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useEnvironmentScope } from "../../state/session";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
@@ -77,13 +78,19 @@ export function ThreadDetailsUsage({
   const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
   const quotas = resolveThreadHttpQuotas(providerInstanceId, sources);
   if (!resolved && quotas.length === 0) return null;
+  const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
+  const sourceId = provider?.usageLimitSourceInstanceId;
+  const source = providers.find((entry) => entry.instanceId === sourceId);
+  const sourceLabel = source
+    ? (source.displayName ?? providerClients.get(source.driver)?.label ?? source.instanceId)
+    : null;
 
   return (
     <ThreadDetailsSection
       headingId="thread-details-usage-heading"
-      title={gt`Usage limits`}
-      showHeading={false}
-      data-thread-details-compact-rows
+      title={sourceLabel ?? gt`Usage limits`}
+      showHeading={sourceLabel !== null}
+      data-thread-details-compact-rows={sourceLabel === null || undefined}
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
         {resolved?.kind === "pool" ? (

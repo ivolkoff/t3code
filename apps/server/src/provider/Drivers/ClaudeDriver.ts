@@ -169,9 +169,15 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     });
     // The vendor install script puts `claude` where the default binary path finds it.
     const canInstall = ["", "claude"].includes(config.binaryPath.trim());
-    const stampIdentity = (provider: Parameters<typeof stampInstanceIdentity>[0]) => ({
+    const stampIdentity = (
+      provider: Parameters<typeof stampInstanceIdentity>[0],
+    ): ServerProvider => ({
       ...stampInstanceIdentity(provider),
       setup: { canAuthenticate: true, canInstall },
+      ...(config.usageLimitSourceInstanceId === undefined ||
+      config.usageLimitSourceInstanceId === instanceId
+        ? {}
+        : { usageLimitSourceInstanceId: config.usageLimitSourceInstanceId }),
     });
 
     const scopedLimitNames = yield* makeClaudeScopedLimitNames;

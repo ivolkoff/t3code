@@ -19701,6 +19701,8 @@
   "082c6baa31baf1c7": "Usuń model niestandardowy",
   "6dd647ab5f06aad0": "Argumenty uruchamiania",
   "1133859d617c8eea": "Ścieżka CLAUDE_CONFIG_DIR",
+  "e7d3f0c6fd5464a4": "Usage limit source",
+  "2f4815c0d9d971a6": "Provider instance ID for a shared quota when Claude uses a gateway.",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
   "7fd508716da071e1": "Kompaktuj bezczynne wątki",
   "5c23fb5b38762b09": "Projekt GCP",

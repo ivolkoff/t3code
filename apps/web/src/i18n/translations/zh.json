@@ -17004,6 +17004,8 @@
   "082c6baa31baf1c7": "移除自定义模型",
   "6dd647ab5f06aad0": "启动参数",
   "1133859d617c8eea": "CLAUDE_CONFIG_DIR 路径",
+  "e7d3f0c6fd5464a4": "Usage limit source",
+  "2f4815c0d9d971a6": "Provider instance ID for a shared quota when Claude uses a gateway.",
   "edc61db5a86061b3": "自动压缩阈值",
   "7fd508716da071e1": "压缩空闲会话",
   "5c23fb5b38762b09": "GCP 项目",
