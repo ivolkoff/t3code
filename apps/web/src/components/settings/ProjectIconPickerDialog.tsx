@@ -41,6 +41,102 @@ function iconLabel(name: string): string {
     .join(" ");
 }
 
+function LucideIconSearch({
+  selected,
+  iconClassName,
+  onSelect,
+}: {
+  readonly selected: string | undefined;
+  readonly iconClassName?: string;
+  readonly onSelect: (name: string) => void;
+}) {
+  const gt = useGT();
+  const [query, setQuery] = useState("");
+  const icons = filterProjectIconNames(query);
+  return (
+    <>
+      <Input
+        type="text"
+        role="searchbox"
+        value={query}
+        aria-label={gt`Search Lucide icons`}
+        placeholder={gt`Search all Lucide icons`}
+        onChange={(event) => setQuery(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229)
+            return;
+          if (!query && !event.repeat) return;
+          event.stopPropagation();
+          setQuery("");
+        }}
+      />
+      {/* ScrollArea's size-full needs a fixed-height parent to keep the centered dialog still. */}
+      <div className="h-64">
+        <ScrollArea scrollFade>
+          {icons.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              <T>No icons found.</T>
+            </p>
+          ) : (
+            <div className="grid grid-cols-8 gap-1 p-0.5 sm:grid-cols-10">
+              {icons.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={iconLabel(name)}
+                  aria-pressed={selected === name}
+                  className={cn(
+                    "flex aspect-square items-center justify-center rounded-md border border-transparent outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    selected === name && "border-border bg-accent",
+                    iconClassName,
+                  )}
+                  onClick={() => onSelect(name)}
+                >
+                  <PickerIcon name={name} />
+                </button>
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+      </div>
+    </>
+  );
+}
+
+export function ScriptIconPickerDialog({
+  selected,
+  onOpenChange,
+  onSelect,
+}: {
+  readonly selected: string | undefined;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onSelect: (name: string) => void;
+}) {
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogPopup className="w-full sm:w-[32rem]">
+        <DialogHeader>
+          <DialogTitle>
+            <T>Choose action icon</T>
+          </DialogTitle>
+          <DialogDescription>
+            <T>Pick any Lucide icon for this action.</T>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel className="flex min-h-0 flex-col">
+          <LucideIconSearch
+            selected={selected}
+            onSelect={(name) => {
+              onSelect(name);
+              onOpenChange(false);
+            }}
+          />
+        </DialogPanel>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
 export function ProjectIconPickerDialog({
   current,
   projectName,
@@ -94,10 +190,8 @@ function ProjectIconPickerBody({
     current?.kind === "monogram" ? current.text : automatic.monogram,
   );
   const [emoji, setEmoji] = useState(current?.kind === "emoji" ? current.emoji : "💻");
-  const [query, setQuery] = useState("");
   const [customEmoji, setCustomEmoji] = useState("");
 
-  const icons = filterProjectIconNames(query);
   const selectedColorClassName = projectIconColorClassName(color);
   const monogram = letters.normalize("NFKC").trim().toUpperCase();
   const validMonogram = isValidProjectMonogram(monogram);
@@ -170,58 +264,11 @@ function ProjectIconPickerBody({
         ) : null}
 
         {mode === "lucide" ? (
-          <>
-            {/* Native search inputs clear on Escape even during IME composition. */}
-            <Input
-              type="text"
-              role="searchbox"
-              value={query}
-              aria-label={gt`Search Lucide icons`}
-              placeholder={gt`Search all Lucide icons`}
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (
-                  event.key !== "Escape" ||
-                  event.nativeEvent.isComposing ||
-                  event.keyCode === 229
-                )
-                  return;
-                if (!query && !event.repeat) return;
-                event.stopPropagation();
-                setQuery("");
-              }}
-            />
-            {/* A fixed height keeps the centered dialog still as results change; the wrapper
-                sizes it because ScrollArea's own `size-full` beats a height class. */}
-            <div className="h-64">
-              <ScrollArea scrollFade>
-                {icons.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    <T>No icons found.</T>
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-8 gap-1 p-0.5 sm:grid-cols-10">
-                    {icons.map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        aria-label={iconLabel(name)}
-                        aria-pressed={iconName === name}
-                        className={cn(
-                          "flex aspect-square items-center justify-center rounded-md border border-transparent outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                          iconName === name && "border-border bg-accent",
-                          selectedColorClassName,
-                        )}
-                        onClick={() => setIconName(name)}
-                      >
-                        <PickerIcon name={name} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-            </div>
-          </>
+          <LucideIconSearch
+            selected={iconName}
+            iconClassName={selectedColorClassName}
+            onSelect={setIconName}
+          />
         ) : mode === "monogram" ? (
           <div className="flex items-center gap-4 py-2">
             <ProjectMonogram

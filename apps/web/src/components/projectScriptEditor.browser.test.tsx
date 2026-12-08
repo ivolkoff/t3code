@@ -14,6 +14,7 @@ vi.mock(import("~/state/session"), async (original) => ({
 import {
   EMPTY_PROJECT_SCRIPT_INPUT,
   ProjectScriptEditorDialog,
+  ScriptIcon,
   type ProjectScriptEditorRequest,
 } from "./projectScriptEditor";
 
@@ -40,6 +41,27 @@ function setup() {
   onClose.mockReset();
   onDelete.mockReset();
 }
+
+describe("ScriptIcon", () => {
+  it("draws a known lucide name and falls back to the built-in icon for an unknown one", async () => {
+    await using _screen = await render(
+      <>
+        <span data-testid="known">
+          <ScriptIcon icon="test" iconName="rocket" />
+        </span>
+        <span data-testid="unknown">
+          <ScriptIcon icon="test" iconName="not-a-lucide-icon" />
+        </span>
+      </>,
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="known"] svg.lucide-rocket')).not.toBeNull(),
+    );
+    expect(
+      document.querySelector('[data-testid="unknown"] svg.lucide-flask-conical'),
+    ).not.toBeNull();
+  });
+});
 
 describe("project action editor keybinding capture", () => {
   it("captures modified shortcuts, clears on bare Backspace/Delete, ignores IME composition, and lets bare Escape close", async () => {
