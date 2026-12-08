@@ -58,5 +58,6 @@ Add a separate Antigravity instance in **Settings → Providers** for each Googl
 ## Usage and troubleshooting
 
 - With a Google sign-in, Antigravity 1.5.22+, and [usage access](./usage.md) allowed, **Usage → Limits** shows your Gemini and Claude/GPT allowances, read with `agy usage` from the instance's sign-in. **Usage** shows tokens and cost from Antigravity's local history.
+- If Antigravity works but limits report unavailable file-based sign-in, choose **Quota account → Native Antigravity CLI account** in the instance's provider settings. This reads the account signed in to `agy` on that host, including macOS Keychain sign-in, without changing the agent's sign-in. Select it only when that is the account whose limits you want to apply to this instance; T3 Code does not select it automatically.
 - Use **Refresh provider status** (web/desktop) or **Refresh models** (mobile) to reload models and access.
 - For `SUBSCRIPTION_REQUIRED` or account restriction errors, see [Google's account plans](https://antigravity.google/docs/plans).
