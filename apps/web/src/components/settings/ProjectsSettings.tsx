@@ -3,8 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { LayersIcon } from "lucide-react";
 
+import { useClientSettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
+import { ProjectOrderList } from "./ProjectOrderList";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
@@ -14,6 +16,9 @@ import { ALL_ENVIRONMENTS_VALUE, selectEnvironmentAxis } from "./settingsScopeAx
 export function ProjectsSettings() {
   const gt = useGT();
   const { search: value, scope, selectScope, environment } = useSettingsScope();
+  const manualOrder = useClientSettings(
+    (settings) => settings.sidebarProjectSortOrder === "manual",
+  );
   const unavailable =
     scope.kind === "unavailable" ? (
       <SettingsPageContainer>
@@ -68,6 +73,7 @@ export function ProjectsSettings() {
         unavailable
       ) : (
         <SettingsPageContainer className="gap-6">
+          {manualOrder ? <ProjectOrderList /> : null}
           <ProjectActionsSettings />
           <SettingsScopeNotice inline target="project">
             {gt`Choose a project to manage its name, icon, checkouts and actions.`}
