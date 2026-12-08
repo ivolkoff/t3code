@@ -1021,7 +1021,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
-  const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
@@ -3722,13 +3721,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       );
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
-                      const rowVariant = folderRow
-                        ? folderRowsMultiline
-                          ? "folder-multiline"
-                          : "folder"
-                        : isCard
-                          ? "card"
-                          : "slim";
                       return (
                         <SortableThreadRow
                           key={threadKey}
@@ -3740,7 +3732,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             optimisticDrop !== null
                           }
                           thread={thread}
-                          variant={rowVariant}
+                          variant={isCard ? "card" : "slim"}
+                          inProjectFolder={folderRow !== undefined}
                           layout={rowLayout}
                           navigationParent={
                             folderRow ??
