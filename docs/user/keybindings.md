@@ -97,3 +97,7 @@ The last matching rule in `keybindings.json` wins, even across different command
 ## Desktop quit shortcut
 
 `Cmd+Q` (macOS) or `Ctrl+Q` (Windows/Linux) defaults to **Hold** mode: hold for 1.2 seconds or press twice within 500 ms. Change this in **Settings → General → Confirmations → Quit shortcut** to **Direct** or **Double press**. Quitting from the application menu always exits immediately.
+
+## Global show/hide shortcut (desktop)
+
+On macOS and Windows, set **Settings → General → Confirmations → Show/hide shortcut** to bring T3 Code forward from any app. Pressing it while T3 Code is in front hides the app on macOS or minimizes the window on Windows. The shortcut needs a modifier and a key. Use **Clear** to turn it off.
