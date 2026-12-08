@@ -505,4 +505,16 @@ describe("thread action permissions", () => {
     seedWorktreeThread([{ id: ThreadId.make("fork"), relationship: "fork" }]);
     await expectWorktreeDelete("kept");
   });
+  it("keeps an orphaned worktree without asking when a bulk delete opts out of the question", async () => {
+    state.scopes
+      .get(secondary)!
+      .add(AuthOrchestrationOperateScope)
+      .add(AuthSourceControlWriteScope);
+    state.threads[0]!.worktreePath = "/worktrees/thread";
+    expect((await useThreadActions().deleteThread(target, { askAboutWorktree: false }))._tag).toBe(
+      "Success",
+    );
+    expect(state.confirm).not.toHaveBeenCalled();
+    expect(state.requests.map((request) => request.action)).toEqual(["stopSession", "delete"]);
+  });
 });

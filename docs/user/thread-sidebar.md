@@ -69,6 +69,11 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 
 ![Dragging down from one thread's Settle button selects the threads below it; releasing settles all of them and the Settled count goes up](./images/drag-to-settle.webp)
 
+**Settings → Archived threads** lists archived threads by project. On web and desktop,
+**Delete all** next to a project deletes its archived threads, and **Delete all archived
+threads** deletes every archived thread in the selected scope. Both ask once and cannot be undone;
+their worktrees stay unless worktree cleanup on delete is on.
+
 ### Snooze options
 
 Customize presets in **Settings → Threads → Snooze options** (durations like `3 hours` or times like `9:00 PM tomorrow`), or pick **Snooze → Custom…** for an exact date/time or duration. **Snooze → Indefinitely** keeps a thread snoozed until you wake it (it still wakes early on approvals, questions, errors, or new messages). Choose **Wake thread** to bring a thread back early.
