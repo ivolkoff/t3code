@@ -325,12 +325,13 @@ describe("BrowserSession", () => {
   );
 
   it("keeps the app User-Agent on hosts whose bot check fails a Chrome one", () => {
+    const hosts = ["mts.ru", ".mtsdengi.ru"];
     for (const url of [
       "https://login.mts.ru/amserver/NUI/",
       "https://id.mts.ru/auth",
       "https://online.mtsdengi.ru/operations",
     ]) {
-      assert.isTrue(BrowserSession.isNativeUserAgentUrl(url));
+      assert.isTrue(BrowserSession.matchesNativeUserAgentHost(hosts, url));
     }
     for (const url of [
       "https://example.com/",
@@ -338,7 +339,7 @@ describe("BrowserSession", () => {
       "https://notmts.ru/",
       "about:blank",
     ]) {
-      assert.isFalse(BrowserSession.isNativeUserAgentUrl(url));
+      assert.isFalse(BrowserSession.matchesNativeUserAgentHost(hosts, url));
     }
   });
 

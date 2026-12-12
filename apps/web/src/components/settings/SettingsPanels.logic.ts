@@ -132,6 +132,7 @@ export type BrowserDefaultSettings = Pick<
   | "browserCustomSearchUrl"
   | "browserUserAgentPreset"
   | "browserUserAgent"
+  | "browserNativeUserAgentHosts"
   | "browserAutoShowFloatingPreview"
   | "pullRequestLinksOpenInApp"
 >;
@@ -178,7 +179,9 @@ export function getChangedBrowserSettingLabels(
       ? [resolve(msg("Search engine"))]
       : []),
     ...(settings.browserUserAgentPreset !== DEFAULT_UNIFIED_SETTINGS.browserUserAgentPreset ||
-    settings.browserUserAgent !== DEFAULT_UNIFIED_SETTINGS.browserUserAgent
+    settings.browserUserAgent !== DEFAULT_UNIFIED_SETTINGS.browserUserAgent ||
+    settings.browserNativeUserAgentHosts.join(",") !==
+      DEFAULT_UNIFIED_SETTINGS.browserNativeUserAgentHosts.join(",")
       ? [resolve(msg("User agent"))]
       : []),
     ...(settings.browserAutoShowFloatingPreview !==

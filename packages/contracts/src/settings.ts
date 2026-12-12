@@ -387,6 +387,19 @@ export const BROWSER_USER_AGENT_MAX_LENGTH = 1024;
 export const BrowserUserAgent = Schema.String.check(
   Schema.isMaxLength(BROWSER_USER_AGENT_MAX_LENGTH),
 );
+export const BROWSER_NATIVE_USER_AGENT_HOST_MAX_LENGTH = 253;
+/** A host name or a domain whose subdomains inherit it, such as `mts.ru`. */
+export const BrowserNativeUserAgentHost = Schema.String.check(
+  Schema.isMaxLength(BROWSER_NATIVE_USER_AGENT_HOST_MAX_LENGTH),
+);
+/**
+ * Bot checks that fail a reduced Chrome User-Agent accept the app's own, so tabs on these hosts
+ * keep it instead of the preset.
+ */
+export const DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS: ReadonlyArray<string> = [
+  "mts.ru",
+  "mtsdengi.ru",
+];
 
 export const LoadBalancingWeights = Schema.Record(
   TrimmedNonEmptyString,
@@ -519,6 +532,11 @@ export const ClientSettingsSchema = Schema.Struct({
 
   // Kept when the preset is switched away from "custom" so switching back restores it.
   browserUserAgent: BrowserUserAgent.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+
+  // Hosts whose bot check rejects the Chrome presentation; their tabs keep the app's own user agent.
+  browserNativeUserAgentHosts: Schema.Array(BrowserNativeUserAgentHost).pipe(
+    Schema.withDecodingDefault(Effect.succeed([...DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS])),
+  ),
 
   browserAutoShowFloatingPreview: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW)),
@@ -2563,6 +2581,7 @@ export const ClientSettingsPatch = Schema.Struct({
   browserCustomSearchUrl: Schema.optionalKey(BrowserCustomSearchUrl),
   browserUserAgentPreset: Schema.optionalKey(BrowserUserAgentPreset),
   browserUserAgent: Schema.optionalKey(BrowserUserAgent),
+  browserNativeUserAgentHosts: Schema.optionalKey(Schema.Array(BrowserNativeUserAgentHost)),
   browserAutoShowFloatingPreview: Schema.optionalKey(Schema.Boolean),
   browserProfiles: Schema.optionalKey(Schema.Array(BrowserProfile)),
   browserDefaultProfileId: Schema.optionalKey(BrowserProfileId),

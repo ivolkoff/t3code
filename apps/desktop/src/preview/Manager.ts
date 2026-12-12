@@ -2674,10 +2674,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       (navStatus?.kind === "Loading" || navStatus?.kind === "Success"
         ? navStatus.url
         : wc.getURL());
-    // Qrator-challenged sign-ins fail a reduced Chrome User-Agent and accept the app's own one.
-    const nativeUserAgent = BrowserSession.isNativeUserAgentUrl(url)
-      ? yield* browserSession.nativeUserAgent
-      : null;
+    // Hosts whose bot check fails a reduced Chrome User-Agent keep the app's own one.
+    const nativeUserAgent = yield* browserSession.nativeUserAgentFor(url);
     if (nativeUserAgent !== null) {
       yield* attemptPromise(
         { operation: "applyUserAgentOverride", tabId, webContentsId: wc.id },

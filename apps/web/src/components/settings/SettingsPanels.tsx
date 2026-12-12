@@ -819,6 +819,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       browserCustomSearchUrl: DEFAULT_UNIFIED_SETTINGS.browserCustomSearchUrl,
       browserUserAgentPreset: DEFAULT_UNIFIED_SETTINGS.browserUserAgentPreset,
       browserUserAgent: DEFAULT_UNIFIED_SETTINGS.browserUserAgent,
+      browserNativeUserAgentHosts: [...DEFAULT_UNIFIED_SETTINGS.browserNativeUserAgentHosts],
       browserAutoShowFloatingPreview: DEFAULT_UNIFIED_SETTINGS.browserAutoShowFloatingPreview,
       pullRequestLinksOpenInApp: DEFAULT_UNIFIED_SETTINGS.pullRequestLinksOpenInApp,
       enableAgentBrowserAccess: DEFAULT_UNIFIED_SETTINGS.enableAgentBrowserAccess,

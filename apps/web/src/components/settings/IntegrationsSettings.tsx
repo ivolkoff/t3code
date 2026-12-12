@@ -21,6 +21,7 @@ import {
   DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW,
   DEFAULT_BROWSER_PROFILE_ID,
   DEFAULT_BROWSER_LINK_TARGET,
+  DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
   DEFAULT_BROWSER_RECORDING_FRAME_RATE,
   DEFAULT_BROWSER_SEARCH_ENGINE,
   DEFAULT_BROWSER_VIEWPORT,
@@ -842,12 +843,22 @@ const USER_AGENT_PRESET_LABELS: Readonly<Record<BrowserUserAgentPreset, string |
   custom: msg({ context: "custom user agent" })`Custom`,
 };
 
+const parseHostList = (value: string): string[] => [
+  ...new Set(
+    value
+      .split(/[\s,]+/)
+      .map((host) => host.trim().toLowerCase().replace(/^\.+/, ""))
+      .filter((host) => host !== ""),
+  ),
+];
+
 function BrowserUserAgentSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
   const preset = useClientSettings((settings) => settings.browserUserAgentPreset);
   const customUserAgent = useClientSettings((settings) => settings.browserUserAgent);
+  const nativeHosts = useClientSettings((settings) => settings.browserNativeUserAgentHosts);
   const updateSettings = useUpdatePrimarySettings();
 
   return (
@@ -890,6 +901,40 @@ function BrowserUserAgentSetting({ disabled }: { readonly disabled: boolean }) {
               ))}
             </SelectPopup>
           </Select>
+        }
+      />
+      <SettingsRow
+        {...searchableSetting("browser-native-user-agent-hosts")}
+        title={gt`Built-in user agent sites`}
+        description={gt`Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. Commas separate hosts; subdomains are included.`}
+        resetAction={
+          nativeHosts.join(",") !== DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS.join(",") ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset built-in user agent sites to default`}
+              onClick={() =>
+                updateSettings({
+                  browserNativeUserAgentHosts: [...DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS],
+                })
+              }
+            />
+          ) : null
+        }
+        control={
+          <DraftInput
+            nativeInput
+            size="sm"
+            className="w-full sm:w-64"
+            aria-label={gt`Built-in user agent sites`}
+            // oxlint-disable-next-line t3code/no-untranslated-copy -- host list example
+            placeholder="mts.ru, mtsdengi.ru"
+            autoCapitalize="none"
+            spellCheck={false}
+            disabled={disabled}
+            value={nativeHosts.join(", ")}
+            onCommit={(next) =>
+              updateSettings({ browserNativeUserAgentHosts: parseHostList(next) })
+            }
+          />
         }
       />
       {preset === "custom" ? (
