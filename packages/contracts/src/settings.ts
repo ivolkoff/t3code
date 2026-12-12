@@ -388,18 +388,41 @@ export const BrowserUserAgent = Schema.String.check(
   Schema.isMaxLength(BROWSER_USER_AGENT_MAX_LENGTH),
 );
 export const BROWSER_NATIVE_USER_AGENT_HOST_MAX_LENGTH = 253;
-/** A host name or a domain whose subdomains inherit it, such as `mts.ru`. */
+/** A host, a domain whose subdomains inherit it, or a `*` pattern such as `*.ru`. */
 export const BrowserNativeUserAgentHost = Schema.String.check(
   Schema.isMaxLength(BROWSER_NATIVE_USER_AGENT_HOST_MAX_LENGTH),
+);
+export const BrowserNativeUserAgentHostEntry = Schema.Struct({
+  pattern: BrowserNativeUserAgentHost,
+  enabled: Schema.Boolean,
+});
+export type BrowserNativeUserAgentHostEntry = typeof BrowserNativeUserAgentHostEntry.Type;
+/** A list saved before entries carried their own switch keeps every host on. */
+const BrowserNativeUserAgentHostEntryFromPattern = BrowserNativeUserAgentHost.pipe(
+  Schema.decodeTo(
+    BrowserNativeUserAgentHostEntry,
+    SchemaTransformation.transform({
+      decode: (pattern): BrowserNativeUserAgentHostEntry => ({ pattern, enabled: true }),
+      encode: (entry) => entry.pattern,
+    }),
+  ),
+);
+export const BrowserNativeUserAgentHosts = Schema.Array(
+  Schema.Union([BrowserNativeUserAgentHostEntry, BrowserNativeUserAgentHostEntryFromPattern]),
 );
 /**
  * Bot checks that fail a reduced Chrome User-Agent accept the app's own, so tabs on these hosts
  * keep it instead of the preset.
  */
-export const DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS: ReadonlyArray<string> = [
-  "mts.ru",
-  "mtsdengi.ru",
-];
+export const DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS: ReadonlyArray<BrowserNativeUserAgentHostEntry> =
+  [
+    { pattern: "mts.ru", enabled: true },
+    { pattern: "mtsdengi.ru", enabled: true },
+  ];
+
+/** Lowercase, without a leading dot: a bare `.ru` means the same as `ru`. */
+export const normalizeBrowserNativeUserAgentHost = (pattern: string): string =>
+  pattern.trim().toLowerCase().replace(/^\.+/, "");
 
 export const LoadBalancingWeights = Schema.Record(
   TrimmedNonEmptyString,
@@ -534,7 +557,7 @@ export const ClientSettingsSchema = Schema.Struct({
   browserUserAgent: BrowserUserAgent.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
 
   // Hosts whose bot check rejects the Chrome presentation; their tabs keep the app's own user agent.
-  browserNativeUserAgentHosts: Schema.Array(BrowserNativeUserAgentHost).pipe(
+  browserNativeUserAgentHosts: BrowserNativeUserAgentHosts.pipe(
     Schema.withDecodingDefault(Effect.succeed([...DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS])),
   ),
 
@@ -2581,7 +2604,7 @@ export const ClientSettingsPatch = Schema.Struct({
   browserCustomSearchUrl: Schema.optionalKey(BrowserCustomSearchUrl),
   browserUserAgentPreset: Schema.optionalKey(BrowserUserAgentPreset),
   browserUserAgent: Schema.optionalKey(BrowserUserAgent),
-  browserNativeUserAgentHosts: Schema.optionalKey(Schema.Array(BrowserNativeUserAgentHost)),
+  browserNativeUserAgentHosts: Schema.optionalKey(BrowserNativeUserAgentHosts),
   browserAutoShowFloatingPreview: Schema.optionalKey(Schema.Boolean),
   browserProfiles: Schema.optionalKey(Schema.Array(BrowserProfile)),
   browserDefaultProfileId: Schema.optionalKey(BrowserProfileId),

@@ -137,6 +137,14 @@ export type BrowserDefaultSettings = Pick<
   | "pullRequestLinksOpenInApp"
 >;
 
+const nativeUserAgentHostsKey = (
+  entries: ReadonlyArray<{ readonly pattern: string; readonly enabled: boolean }>,
+): string =>
+  entries
+    .map((entry) => `${entry.pattern}:${entry.enabled}`)
+    .sort()
+    .join(",");
+
 function isSamePreviewViewport(
   left: PreviewViewportSetting,
   right: PreviewViewportSetting,
@@ -180,8 +188,8 @@ export function getChangedBrowserSettingLabels(
       : []),
     ...(settings.browserUserAgentPreset !== DEFAULT_UNIFIED_SETTINGS.browserUserAgentPreset ||
     settings.browserUserAgent !== DEFAULT_UNIFIED_SETTINGS.browserUserAgent ||
-    settings.browserNativeUserAgentHosts.join(",") !==
-      DEFAULT_UNIFIED_SETTINGS.browserNativeUserAgentHosts.join(",")
+    nativeUserAgentHostsKey(settings.browserNativeUserAgentHosts) !==
+      nativeUserAgentHostsKey(DEFAULT_UNIFIED_SETTINGS.browserNativeUserAgentHosts)
       ? [resolve(msg("User agent"))]
       : []),
     ...(settings.browserAutoShowFloatingPreview !==

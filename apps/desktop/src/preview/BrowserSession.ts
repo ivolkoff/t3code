@@ -1,5 +1,8 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS } from "@t3tools/contracts";
+import {
+  DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
+  type BrowserNativeUserAgentHostEntry,
+} from "@t3tools/contracts";
 import type { Certificate, Session, WebContents } from "electron";
 import {
   app,
@@ -95,18 +98,31 @@ const isChromeOnlyUrl = (url: string) =>
   CHROME_ONLY_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
 const APP_USER_AGENT_TOKENS = / (?:T3Code\S*|Electron)\/\S+/g;
 
-/** True for a listed host or any subdomain of a listed domain; a leading dot is optional. */
-export const matchesNativeUserAgentHost = (hosts: ReadonlyArray<string>, url: string): boolean => {
+/** True for a listed host or any subdomain of a listed domain; `*` matches within a pattern. */
+export const matchesNativeUserAgentHost = (
+  entries: ReadonlyArray<BrowserNativeUserAgentHostEntry>,
+  url: string,
+): boolean => {
   let hostname: string;
   try {
     hostname = new URL(url).hostname.toLowerCase();
   } catch {
     return false;
   }
-  return hosts.some((host) => {
-    const domain = host.trim().toLowerCase().replace(/^\.+/, "");
-    return domain !== "" && (hostname === domain || hostname.endsWith(`.${domain}`));
-  });
+  return entries.some((entry) => entry.enabled && matchesHostPattern(entry.pattern, hostname));
+};
+
+const matchesHostPattern = (pattern: string, hostname: string): boolean => {
+  const normalized = pattern.trim().toLowerCase().replace(/^\.+/, "");
+  if (normalized === "") return false;
+  if (!normalized.includes("*")) {
+    return hostname === normalized || hostname.endsWith(`.${normalized}`);
+  }
+  const source = normalized
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${source}$`, "u").test(hostname);
 };
 
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
@@ -369,7 +385,7 @@ export class BrowserSession extends Context.Service<
     /** Open tabs send the resolved User-Agent from their next request. */
     readonly setUserAgent: (
       settings: PreviewUserAgentSettings & {
-        readonly browserNativeUserAgentHosts?: ReadonlyArray<string>;
+        readonly browserNativeUserAgentHosts?: ReadonlyArray<BrowserNativeUserAgentHostEntry>;
       },
     ) => Effect.Effect<void>;
     /** Client Hints for the current Chrome preset; null when the preset has none. */
@@ -764,10 +780,13 @@ ${{ url: truncateForPrompt(url) }}`),
   });
   // The app-wide identity before getSession presented previews as Chrome.
   let appNativeUserAgent: string | null = null;
-  let nativeUserAgentHosts: ReadonlyArray<string> = Option.match(initialSettings, {
-    onNone: () => DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
-    onSome: (settings) => settings.browserNativeUserAgentHosts,
-  });
+  let nativeUserAgentHosts: ReadonlyArray<BrowserNativeUserAgentHostEntry> = Option.match(
+    initialSettings,
+    {
+      onNone: () => DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
+      onSome: (settings) => settings.browserNativeUserAgentHosts,
+    },
+  );
   let userAgentMetadata = Option.match(initialSettings, {
     onNone: () => null,
     onSome: (settings) => resolvePreviewUserAgentMetadata(settings, engine),
