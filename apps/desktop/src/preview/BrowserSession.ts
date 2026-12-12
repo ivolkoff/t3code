@@ -94,6 +94,21 @@ const isChromeOnlyUrl = (url: string) =>
   CHROME_ONLY_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
 const APP_USER_AGENT_TOKENS = / (?:T3Code\S*|Electron)\/\S+/g;
 
+// MTS answers its sign-in with a Qrator challenge that fails the reduced Chrome User-Agent and
+// passes the app's own one, so these hosts keep the app and Electron tokens.
+const NATIVE_USER_AGENT_HOSTS = ["mts.ru", "mtsdengi.ru"];
+
+export const isNativeUserAgentUrl = (url: string): boolean => {
+  try {
+    const { hostname } = new URL(url);
+    return NATIVE_USER_AGENT_HOSTS.some(
+      (host) => hostname === host || hostname.endsWith(`.${host}`),
+    );
+  } catch {
+    return false;
+  }
+};
+
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
 const GREASE_VERSIONS = ["8", "99", "24"];
 
@@ -358,6 +373,8 @@ export class BrowserSession extends Context.Service<
       readonly userAgent: string;
       readonly metadata: PreviewUserAgentMetadata;
     } | null>;
+    /** The app-wide User-Agent that previews replaced with the Chrome presentation; null before the first session. */
+    readonly nativeUserAgent: Effect.Effect<string | null>;
     /** Requests from this guest carry the preset device's identity until it is set to null. */
     readonly emulateDevice: (
       webContentsId: number,
@@ -741,6 +758,8 @@ ${{ url: truncateForPrompt(url) }}`),
     onNone: () => "",
     onSome: (settings) => resolvePreviewUserAgent(settings, engine),
   });
+  // The app-wide identity before getSession presented previews as Chrome.
+  let appNativeUserAgent: string | null = null;
   let userAgentMetadata = Option.match(initialSettings, {
     onNone: () => null,
     onSome: (settings) => resolvePreviewUserAgentMetadata(settings, engine),
@@ -793,6 +812,8 @@ ${{ url: truncateForPrompt(url) }}`),
           // page whose workers disagree with it fails Turnstile (600010), so a session override can't
           // do this. The app window's session follows the fallback too, so it is pinned first.
           const nativeUserAgent = app.userAgentFallback;
+          appNativeUserAgent ??= nativeUserAgent;
+
           const previewUserAgent = chromeUserAgent(nativeUserAgent, process.versions.chrome);
           if (previewUserAgent !== nativeUserAgent) {
             session.defaultSession.setUserAgent(nativeUserAgent);
@@ -1017,6 +1038,16 @@ ${{ url: truncateForPrompt(url) }}`),
                 Object.keys(headers).find((name) => name.toLowerCase() === wanted);
               let changed = false;
               const userAgentHeader = headerName("user-agent");
+              // Qrator-challenged sign-ins accept the app's own User-Agent and fail the reduced
+              // Chrome one, so those documents keep the app and Electron tokens everywhere.
+              const nativeDocument =
+                (resourceType === "mainFrame" && isNativeUserAgentUrl(url)) ||
+                (webContentsId !== undefined &&
+                  isNativeUserAgentUrl(documentDevices.get(webContentsId)?.url ?? ""));
+              if (nativeDocument && appNativeUserAgent !== null) {
+                headers[userAgentHeader ?? "User-Agent"] = appNativeUserAgent;
+                changed = true;
+              }
               if (userAgentHeader !== undefined && isChromeOnlyUrl(url)) {
                 const stripped = headers[userAgentHeader]!.replace(APP_USER_AGENT_TOKENS, "");
                 if (stripped !== headers[userAgentHeader]) {
@@ -1026,6 +1057,7 @@ ${{ url: truncateForPrompt(url) }}`),
               }
               // Navigations take the session User-Agent, which carries no Client Hints.
               if (
+                !nativeDocument &&
                 userAgentMetadata !== null &&
                 isPotentiallyTrustworthy(url) &&
                 headerName("sec-ch-ua") === undefined
@@ -1036,6 +1068,7 @@ ${{ url: truncateForPrompt(url) }}`),
                 changed = true;
               }
               if (
+                !nativeDocument &&
                 userAgentMetadata === null &&
                 !userAgentOverride &&
                 (resourceType === "mainFrame" || resourceType === "subFrame") &&
@@ -1050,7 +1083,7 @@ ${{ url: truncateForPrompt(url) }}`),
               // Electron adds no Client Hints to navigations, and the guest's emulation reaches only its own requests.
               const device =
                 webContentsId === undefined ? undefined : deviceEmulations.get(webContentsId);
-              if (device !== undefined) {
+              if (device !== undefined && !nativeDocument) {
                 headers[headerName("user-agent") ?? "User-Agent"] = device.userAgent;
                 if (isPotentiallyTrustworthy(url)) {
                   for (const [name, value] of Object.entries(clientHintHeaders(device.metadata))) {
@@ -1160,6 +1193,7 @@ ${{ url: truncateForPrompt(url) }}`),
         ? null
         : { userAgent: userAgentOverride, metadata: userAgentMetadata },
     ),
+    nativeUserAgent: Effect.sync(() => appNativeUserAgent),
     emulateDevice: Effect.fn("BrowserSession.emulateDevice")(function* (webContentsId, presetId) {
       const emulation = resolvePreviewDeviceEmulation(presetId, engine);
       if (emulation === null) deviceEmulations.delete(webContentsId);
