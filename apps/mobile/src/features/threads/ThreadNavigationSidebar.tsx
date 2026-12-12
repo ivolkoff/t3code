@@ -213,11 +213,14 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const { confirmDeletePendingTask } = usePendingTaskListActions((params) =>
     selectDetail({ name: "Thread", params }),
   );
-  const environments = homeListFilterEnvironments(workspaceEnvironments);
+  const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
+  const environments = homeListFilterEnvironments(
+    workspaceEnvironments,
+    listEnvironments.machineByEnvironmentId,
+  );
   const availableEnvironmentIds = new Set(
     environments.map((environment) => environment.environmentId),
   );
-  const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
   const { options, setSelectedEnvironmentId, setSelectedProjectKey, setSelectedTag } =
     useHomeListOptions(availableEnvironmentIds, listEnvironments.tagEnvironmentIds);
   const selectedTag = options.selectedTag;
@@ -620,6 +623,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             onNewThreadOnBranch={props.onNewThreadOnBranch}
             thread={thread}
             variant={item.item.variant}
+            outline={item.item.outline}
             hasQueuedMessages={item.hasQueuedMessages}
             snoozed={item.item.snoozed}
             pinned={item.item.pinned}

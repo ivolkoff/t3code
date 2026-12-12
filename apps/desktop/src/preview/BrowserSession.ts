@@ -1231,15 +1231,17 @@ ${{ url: truncateForPrompt(url) }}`),
           : null,
       ),
     ),
-    emulateDevice: Effect.fn("BrowserSession.emulateDevice")(function* (webContentsId, presetId) {
-      const emulation = resolvePreviewDeviceEmulation(presetId, engine);
-      if (emulation === null) deviceEmulations.delete(webContentsId);
-      else deviceEmulations.set(webContentsId, emulation);
-      return emulation;
-    }),
-    documentDevice: Effect.fn("BrowserSession.documentDevice")(function* (webContentsId) {
-      return documentDevices.get(webContentsId);
-    }),
+    emulateDevice: Effect.fn("BrowserSession.emulateDevice")((webContentsId, presetId) =>
+      Effect.sync(() => {
+        const emulation = resolvePreviewDeviceEmulation(presetId, engine);
+        if (emulation === null) deviceEmulations.delete(webContentsId);
+        else deviceEmulations.set(webContentsId, emulation);
+        return emulation;
+      }),
+    ),
+    documentDevice: Effect.fn("BrowserSession.documentDevice")((webContentsId) =>
+      Effect.sync(() => documentDevices.get(webContentsId)),
+    ),
     setUserAgent: Effect.fn("BrowserSession.setUserAgent")(function* (settings) {
       userAgentMetadata = resolvePreviewUserAgentMetadata(settings, engine);
       if (settings.browserNativeUserAgentHosts !== undefined) {
