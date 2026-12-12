@@ -1340,7 +1340,9 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     const navigationStarted = (
       event: Electron.Event<Electron.WebContentsDidStartNavigationEventParams>,
     ) => {
-      if (event.isMainFrame && !event.isSameDocument) cancelFaviconCapture();
+      if (!event.isMainFrame || event.isSameDocument) return;
+      cancelFaviconCapture();
+      runFork(applyUserAgentForNavigation(tabId, wc, event.url));
     };
     const audioStateChanged = (
       event: Electron.Event<Electron.WebContentsAudioStateChangedEventParams>,
@@ -2664,7 +2666,26 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     wc: Electron.WebContents,
     control: BrowserControlSession,
     clearWhenNone: boolean,
+    navigationUrl?: string,
   ) {
+    const navStatus = (yield* SynchronizedRef.get(tabsRef)).get(tabId)?.navStatus;
+    const url =
+      navigationUrl ??
+      (navStatus?.kind === "Loading" || navStatus?.kind === "Success"
+        ? navStatus.url
+        : wc.getURL());
+    // Hosts whose bot check fails a reduced Chrome User-Agent keep the app's own one.
+    const nativeUserAgent = yield* browserSession.nativeUserAgentFor(url);
+    if (nativeUserAgent !== null) {
+      yield* attemptPromise(
+        { operation: "applyUserAgentOverride", tabId, webContentsId: wc.id },
+        () =>
+          control.debugger.sendCommand("Emulation.setUserAgentOverride", {
+            userAgent: nativeUserAgent,
+          }),
+      );
+      return;
+    }
     const identity = tabDevices.get(tabId)?.emulation ?? (yield* browserSession.userAgentMetadata);
     if (identity === null && !clearWhenNone) return;
     yield* attemptPromise(
@@ -2677,6 +2698,17 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
             : { userAgent: identity.userAgent, userAgentMetadata: identity.metadata },
         ),
     );
+  });
+
+  // A link into a native User-Agent host has to switch before that document's first request.
+  const applyUserAgentForNavigation = Effect.fnUntraced(function* (
+    tabId: string,
+    wc: Electron.WebContents,
+    url: string,
+  ) {
+    const control = (yield* SynchronizedRef.get(controlSessionsRef)).get(wc.id);
+    if (!control) return;
+    yield* applyUserAgentOverride(tabId, wc, control, true, url).pipe(Effect.ignore);
   });
 
   // Like media emulation, device emulation belongs to the debugger session.

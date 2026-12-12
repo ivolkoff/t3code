@@ -1,4 +1,8 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import {
+  DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
+  type BrowserNativeUserAgentHostEntry,
+} from "@t3tools/contracts";
 import type { Certificate, Session, WebContents } from "electron";
 import {
   app,
@@ -93,6 +97,33 @@ const CHROME_ONLY_URL_PREFIXES = [
 const isChromeOnlyUrl = (url: string) =>
   CHROME_ONLY_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
 const APP_USER_AGENT_TOKENS = / (?:T3Code\S*|Electron)\/\S+/g;
+
+/** True for a listed host or any subdomain of a listed domain; `*` matches within a pattern. */
+export const matchesNativeUserAgentHost = (
+  entries: ReadonlyArray<BrowserNativeUserAgentHostEntry>,
+  url: string,
+): boolean => {
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return entries.some((entry) => entry.enabled && matchesHostPattern(entry.pattern, hostname));
+};
+
+const matchesHostPattern = (pattern: string, hostname: string): boolean => {
+  const normalized = pattern.trim().toLowerCase().replace(/^\.+/, "");
+  if (normalized === "") return false;
+  if (!normalized.includes("*")) {
+    return hostname === normalized || hostname.endsWith(`.${normalized}`);
+  }
+  const source = normalized
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${source}$`, "u").test(hostname);
+};
 
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
 const GREASE_VERSIONS = ["8", "99", "24"];
@@ -352,12 +383,18 @@ export class BrowserSession extends Context.Service<
       partitions?: ReadonlyArray<string>,
     ) => Effect.Effect<void, BrowserSessionCacheClearError>;
     /** Open tabs send the resolved User-Agent from their next request. */
-    readonly setUserAgent: (settings: PreviewUserAgentSettings) => Effect.Effect<void>;
+    readonly setUserAgent: (
+      settings: PreviewUserAgentSettings & {
+        readonly browserNativeUserAgentHosts?: ReadonlyArray<BrowserNativeUserAgentHostEntry>;
+      },
+    ) => Effect.Effect<void>;
     /** Client Hints for the current Chrome preset; null when the preset has none. */
     readonly userAgentMetadata: Effect.Effect<{
       readonly userAgent: string;
       readonly metadata: PreviewUserAgentMetadata;
     } | null>;
+    /** The app's own User-Agent for hosts whose bot check rejects the Chrome presentation. */
+    readonly nativeUserAgentFor: (url: string) => Effect.Effect<string | null>;
     /** Requests from this guest carry the preset device's identity until it is set to null. */
     readonly emulateDevice: (
       webContentsId: number,
@@ -741,6 +778,15 @@ ${{ url: truncateForPrompt(url) }}`),
     onNone: () => "",
     onSome: (settings) => resolvePreviewUserAgent(settings, engine),
   });
+  // The app-wide identity before getSession presented previews as Chrome.
+  let appNativeUserAgent: string | null = null;
+  let nativeUserAgentHosts: ReadonlyArray<BrowserNativeUserAgentHostEntry> = Option.match(
+    initialSettings,
+    {
+      onNone: () => DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
+      onSome: (settings) => settings.browserNativeUserAgentHosts,
+    },
+  );
   let userAgentMetadata = Option.match(initialSettings, {
     onNone: () => null,
     onSome: (settings) => resolvePreviewUserAgentMetadata(settings, engine),
@@ -793,6 +839,8 @@ ${{ url: truncateForPrompt(url) }}`),
           // page whose workers disagree with it fails Turnstile (600010), so a session override can't
           // do this. The app window's session follows the fallback too, so it is pinned first.
           const nativeUserAgent = app.userAgentFallback;
+          appNativeUserAgent ??= nativeUserAgent;
+
           const previewUserAgent = chromeUserAgent(nativeUserAgent, process.versions.chrome);
           if (previewUserAgent !== nativeUserAgent) {
             session.defaultSession.setUserAgent(nativeUserAgent);
@@ -1017,6 +1065,20 @@ ${{ url: truncateForPrompt(url) }}`),
                 Object.keys(headers).find((name) => name.toLowerCase() === wanted);
               let changed = false;
               const userAgentHeader = headerName("user-agent");
+              // Qrator-challenged sign-ins accept the app's own User-Agent and fail the reduced
+              // Chrome one, so those documents keep the app and Electron tokens everywhere.
+              const nativeDocument =
+                (resourceType === "mainFrame" &&
+                  matchesNativeUserAgentHost(nativeUserAgentHosts, url)) ||
+                (webContentsId !== undefined &&
+                  matchesNativeUserAgentHost(
+                    nativeUserAgentHosts,
+                    documentDevices.get(webContentsId)?.url ?? "",
+                  ));
+              if (nativeDocument && appNativeUserAgent !== null) {
+                headers[userAgentHeader ?? "User-Agent"] = appNativeUserAgent;
+                changed = true;
+              }
               if (userAgentHeader !== undefined && isChromeOnlyUrl(url)) {
                 const stripped = headers[userAgentHeader]!.replace(APP_USER_AGENT_TOKENS, "");
                 if (stripped !== headers[userAgentHeader]) {
@@ -1026,6 +1088,7 @@ ${{ url: truncateForPrompt(url) }}`),
               }
               // Navigations take the session User-Agent, which carries no Client Hints.
               if (
+                !nativeDocument &&
                 userAgentMetadata !== null &&
                 isPotentiallyTrustworthy(url) &&
                 headerName("sec-ch-ua") === undefined
@@ -1036,6 +1099,7 @@ ${{ url: truncateForPrompt(url) }}`),
                 changed = true;
               }
               if (
+                !nativeDocument &&
                 userAgentMetadata === null &&
                 !userAgentOverride &&
                 (resourceType === "mainFrame" || resourceType === "subFrame") &&
@@ -1050,7 +1114,7 @@ ${{ url: truncateForPrompt(url) }}`),
               // Electron adds no Client Hints to navigations, and the guest's emulation reaches only its own requests.
               const device =
                 webContentsId === undefined ? undefined : deviceEmulations.get(webContentsId);
-              if (device !== undefined) {
+              if (device !== undefined && !nativeDocument) {
                 headers[headerName("user-agent") ?? "User-Agent"] = device.userAgent;
                 if (isPotentiallyTrustworthy(url)) {
                   for (const [name, value] of Object.entries(clientHintHeaders(device.metadata))) {
@@ -1160,6 +1224,13 @@ ${{ url: truncateForPrompt(url) }}`),
         ? null
         : { userAgent: userAgentOverride, metadata: userAgentMetadata },
     ),
+    nativeUserAgentFor: Effect.fn("BrowserSession.nativeUserAgentFor")((url: string) =>
+      Effect.sync(() =>
+        appNativeUserAgent !== null && matchesNativeUserAgentHost(nativeUserAgentHosts, url)
+          ? appNativeUserAgent
+          : null,
+      ),
+    ),
     emulateDevice: Effect.fn("BrowserSession.emulateDevice")(function* (webContentsId, presetId) {
       const emulation = resolvePreviewDeviceEmulation(presetId, engine);
       if (emulation === null) deviceEmulations.delete(webContentsId);
@@ -1171,6 +1242,9 @@ ${{ url: truncateForPrompt(url) }}`),
     }),
     setUserAgent: Effect.fn("BrowserSession.setUserAgent")(function* (settings) {
       userAgentMetadata = resolvePreviewUserAgentMetadata(settings, engine);
+      if (settings.browserNativeUserAgentHosts !== undefined) {
+        nativeUserAgentHosts = settings.browserNativeUserAgentHosts;
+      }
       const next = resolvePreviewUserAgent(settings, engine);
       if (next === userAgentOverride) return;
       userAgentOverride = next;

@@ -315,9 +315,55 @@ describe("BrowserSession", () => {
           send("https://example.com/", { "User-Agent": nativeUserAgent, Accept: "*/*" }),
           {},
         );
+        // Qrator-challenged sign-ins fail the reduced Chrome User-Agent and accept the app's own.
+        assert.deepStrictEqual(
+          send("https://login.mts.ru/", { "User-Agent": chromeUserAgent }, "mainFrame"),
+          { requestHeaders: { "User-Agent": nativeUserAgent } },
+        );
       }
     }).pipe(Effect.provide(layer)),
   );
+
+  it("keeps the app User-Agent on hosts whose bot check fails a Chrome one", () => {
+    const entries = [
+      { pattern: "mts.ru", enabled: true },
+      { pattern: ".mtsdengi.ru", enabled: true },
+    ];
+    for (const url of [
+      "https://login.mts.ru/amserver/NUI/",
+      "https://id.mts.ru/auth",
+      "https://online.mtsdengi.ru/operations",
+    ]) {
+      assert.isTrue(BrowserSession.matchesNativeUserAgentHost(entries, url));
+    }
+    for (const url of [
+      "https://example.com/",
+      "https://mts.ru.example.com/",
+      "https://notmts.ru/",
+      "about:blank",
+    ]) {
+      assert.isFalse(BrowserSession.matchesNativeUserAgentHost(entries, url));
+    }
+    // A switched-off entry matches nothing; `*` covers every host the pattern spells out.
+    assert.isFalse(
+      BrowserSession.matchesNativeUserAgentHost(
+        [{ pattern: "mts.ru", enabled: false }],
+        "https://login.mts.ru/",
+      ),
+    );
+    assert.isTrue(
+      BrowserSession.matchesNativeUserAgentHost(
+        [{ pattern: "*.ru", enabled: true }],
+        "https://anything.example.ru/",
+      ),
+    );
+    assert.isFalse(
+      BrowserSession.matchesNativeUserAgentHost(
+        [{ pattern: "*.ru", enabled: true }],
+        "https://example.com/",
+      ),
+    );
+  });
 
   it("drops only the app and Electron tokens, as Chrome's reduced User-Agent", () => {
     for (const [native, chrome] of [

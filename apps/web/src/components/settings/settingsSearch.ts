@@ -1366,6 +1366,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "browser-native-user-agent-hosts",
+    title: msg("Built-in user agent sites"),
+    to: "/settings/browser",
+    searchTerms: [msg("ua useragent native electron bot check qrator 403 blocked sites hosts")],
+  },
+  {
     id: "pull-request-links-open-in-app",
     title: msg("Open pull requests in T3 Code"),
     to: "/settings/diffs",

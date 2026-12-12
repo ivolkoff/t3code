@@ -148,6 +148,7 @@ const layerBrowserSession = Layer.succeed(
     clearCache: () => Effect.void,
     setUserAgent: () => Effect.void,
     userAgentMetadata: Effect.succeed(null),
+    nativeUserAgentFor: () => Effect.succeed(null),
     emulateDevice: (_webContentsId, presetId) =>
       Effect.succeed(
         resolvePreviewDeviceEmulation(presetId, {

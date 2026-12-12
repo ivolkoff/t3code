@@ -21,6 +21,9 @@ import {
   DEFAULT_BROWSER_AUTO_SHOW_FLOATING_PREVIEW,
   DEFAULT_BROWSER_PROFILE_ID,
   DEFAULT_BROWSER_LINK_TARGET,
+  DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
+  normalizeBrowserNativeUserAgentHost,
+  type BrowserNativeUserAgentHostEntry,
   DEFAULT_BROWSER_RECORDING_FRAME_RATE,
   DEFAULT_BROWSER_SEARCH_ENGINE,
   DEFAULT_BROWSER_VIEWPORT,
@@ -42,7 +45,7 @@ import {
 import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { isValidSearchUrlTemplate } from "@t3tools/shared/preview";
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
-import { MoreVertical, Plus as PlusIcon } from "lucide-react";
+import { MoreVertical, Plus as PlusIcon, Trash2 as TrashIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
@@ -91,6 +94,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
+import { Input } from "../ui/input";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import {
   Select,
@@ -892,6 +896,7 @@ function BrowserUserAgentSetting({ disabled }: { readonly disabled: boolean }) {
           </Select>
         }
       />
+      <NativeUserAgentHostsSetting disabled={disabled} />
       {preset === "custom" ? (
         <SettingsRow
           title={gt`Custom user agent`}
@@ -918,6 +923,150 @@ function BrowserUserAgentSetting({ disabled }: { readonly disabled: boolean }) {
         />
       ) : null}
     </>
+  );
+}
+
+function NativeUserAgentHostsSetting({ disabled }: { readonly disabled: boolean }) {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const entries = useClientSettings((settings) => settings.browserNativeUserAgentHosts);
+  const updateSettings = useUpdatePrimarySettings();
+  const [filter, setFilter] = useState("");
+  const [draft, setDraft] = useState("");
+
+  const sorted = [...entries].sort((left, right) => left.pattern.localeCompare(right.pattern));
+  const query = filter.trim().toLowerCase();
+  const visible = query === "" ? sorted : sorted.filter((entry) => entry.pattern.includes(query));
+  const enabledCount = entries.filter((entry) => entry.enabled).length;
+  const allEnabled = entries.length > 0 && enabledCount === entries.length;
+  const isDefault =
+    sorted.map((entry) => `${entry.pattern}:${entry.enabled}`).join(",") ===
+    [...DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS]
+      .sort((left, right) => left.pattern.localeCompare(right.pattern))
+      .map((entry) => `${entry.pattern}:${entry.enabled}`)
+      .join(",");
+
+  const commit = (next: ReadonlyArray<BrowserNativeUserAgentHostEntry>) =>
+    updateSettings({ browserNativeUserAgentHosts: [...next] });
+
+  const addDraft = () => {
+    const pattern = normalizeBrowserNativeUserAgentHost(draft);
+    setDraft("");
+    if (pattern === "" || entries.some((entry) => entry.pattern === pattern)) return;
+    commit([...entries, { pattern, enabled: true }]);
+  };
+
+  return (
+    <SettingsRow
+      {...searchableSetting("browser-native-user-agent-hosts")}
+      title={gt`Built-in user agent sites`}
+      description={gt`Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. A host covers its subdomains; * matches any run of characters, so *.com covers every .com site.`}
+      resetAction={
+        isDefault ? null : (
+          <SettingResetButton
+            ariaLabel={gt`Reset built-in user agent sites to default`}
+            onClick={() =>
+              updateSettings({
+                browserNativeUserAgentHosts: [...DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS],
+              })
+            }
+          />
+        )
+      }
+    >
+      <div className="mt-3 space-y-2 pb-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder={gt`Filter hosts`}
+            size="sm"
+            className="w-56 max-w-full"
+            spellCheck={false}
+            aria-label={gt`Filter hosts`}
+          />
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost-muted"
+            disabled={disabled || entries.length === 0}
+            onClick={() => commit(entries.map((entry) => ({ ...entry, enabled: !allEnabled })))}
+          >
+            {allEnabled ? gt`Disable all` : gt`Enable all`}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {gt`${enabledCount} of ${entries.length} on`}
+          </span>
+        </div>
+        <div className="max-h-56 overflow-y-auto rounded-lg border border-border/60">
+          {visible.length === 0 ? (
+            <p className="px-2 py-2 text-xs text-muted-foreground">{gt`No hosts match.`}</p>
+          ) : null}
+          {visible.map((entry) => (
+            <div
+              key={entry.pattern}
+              className="flex items-center gap-2 px-2 py-1.5 hover:bg-accent/40"
+            >
+              <Switch
+                checked={entry.enabled}
+                disabled={disabled}
+                aria-label={gt`Use the built-in user agent on ${entry.pattern}`}
+                onCheckedChange={(checked) =>
+                  commit(
+                    entries.map((candidate) =>
+                      candidate.pattern === entry.pattern
+                        ? { ...candidate, enabled: Boolean(checked) }
+                        : candidate,
+                    ),
+                  )
+                }
+              />
+              <span className="min-w-0 flex-1 truncate font-mono text-xs">{entry.pattern}</span>
+              <Button
+                type="button"
+                size="icon-micro"
+                variant="ghost-muted"
+                aria-label={gt`Remove ${entry.pattern}`}
+                disabled={disabled}
+                onClick={() =>
+                  commit(entries.filter((candidate) => candidate.pattern !== entry.pattern))
+                }
+              >
+                <TrashIcon className="size-3" />
+              </Button>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              addDraft();
+            }}
+            // oxlint-disable-next-line t3code/no-untranslated-copy -- host pattern example
+            placeholder="host or *.com"
+            size="sm"
+            className="w-56 max-w-full"
+            spellCheck={false}
+            aria-label={gt`Add host`}
+            disabled={disabled}
+          />
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost-muted"
+            disabled={disabled || draft.trim() === ""}
+            onClick={addDraft}
+          >
+            <PlusIcon className="size-3" />
+            <T>Add</T>
+          </Button>
+        </div>
+      </div>
+    </SettingsRow>
   );
 }
 
