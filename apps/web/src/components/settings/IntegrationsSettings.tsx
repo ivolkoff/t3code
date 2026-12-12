@@ -960,7 +960,7 @@ function NativeUserAgentHostsSetting({ disabled }: { readonly disabled: boolean 
     <SettingsRow
       {...searchableSetting("browser-native-user-agent-hosts")}
       title={gt`Built-in user agent sites`}
-      description={gt`Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. A host covers its subdomains; * matches any run of characters, so *.ru covers every .ru site.`}
+      description={gt`Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. A host covers its subdomains; * matches any run of characters, so *.com covers every .com site.`}
       resetAction={
         isDefault ? null : (
           <SettingResetButton
@@ -1047,7 +1047,7 @@ function NativeUserAgentHostsSetting({ disabled }: { readonly disabled: boolean 
               addDraft();
             }}
             // oxlint-disable-next-line t3code/no-untranslated-copy -- host pattern example
-            placeholder="host or *.ru"
+            placeholder="host or *.com"
             size="sm"
             className="w-56 max-w-full"
             spellCheck={false}

@@ -17547,7 +17547,7 @@
     " where the Chrome major version goes. Empty keeps the built-in one."
   ],
   "ecd93b93b17aeab1": "Built-in user agent sites",
-  "5a8e83a5c2067410": "Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. A host covers its subdomains; * matches any run of characters, so *.ru covers every .ru site.",
+  "57ce15f906273daa": "Tabs on these hosts keep the built-in user agent, which bot checks that reject a Chrome one accept. A host covers its subdomains; * matches any run of characters, so *.com covers every .com site.",
   "c817afb19b3ae632": "Reset built-in user agent sites to default",
   "4793864ee3d4fb8e": "Filter hosts",
   "6b1b2a61ea19e415": "Desactivar todos",
