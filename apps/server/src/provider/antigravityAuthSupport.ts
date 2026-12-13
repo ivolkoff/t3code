@@ -223,7 +223,8 @@ function antigravityEnvironment(
     baseEnv.SSL_CERT_DIR === undefined
       ? { SSL_CERT_FILE: profile.caBundlePath }
       : {}),
-    // SSH selects code-based sign-in; an unlocked macOS Keychain can still provide credentials.
+    // The 1.5 CLI ignores AGY_ACP_FORCE_FILE_STORAGE and keeps Google sign-ins in one OS keyring
+    // entry for every profile, unless it believes it runs over SSH. Sign-in then uses `--login`.
     ...(auth.authMethod === "oauth-personal"
       ? { SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0" }
       : {}),
@@ -285,14 +286,11 @@ export function antigravityUsageEnvironment(
     baseEnv.SSL_CERT_DIR === undefined
       ? { SSL_CERT_FILE: caBundlePath }
       : {}),
-    ...(home === undefined
-      ? {}
-      : {
-          HOME: home,
-          USERPROFILE: home,
-          SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0",
-          AGY_ACP_FORCE_FILE_STORAGE: "1",
-        }),
+    ...(home === undefined ? {} : { HOME: home, USERPROFILE: home }),
+    // The session's storage hint, so the read uses the same store: a token file where the CLI
+    // honors the hint, else the keyring entry every profile shares.
+    SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0",
+    AGY_ACP_FORCE_FILE_STORAGE: "1",
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
   };
 }

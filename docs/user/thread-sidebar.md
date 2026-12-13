@@ -83,7 +83,7 @@ Mobile shows groups. Create and edit them on web or desktop. Threads on a machin
 
 Enable **Settings → Labs → Boring sidebar (group by project)** on web, desktop, or mobile (per device) to group active threads into collapsible project folders. Pinned threads stay above; Snoozed and Settled stay below. In this mode, the Working section and active thread reordering are disabled (dragging a thread onto the composer on web/desktop still works). On web and desktop, drop a thread on another project's folder to open **Move to project…** with that project chosen.
 
-To keep folders in a fixed order, choose **Manual** under **Settings → General → Project order** and drag projects into place in **Settings → Projects**.
+- **Project order** (web/desktop): With **Settings → General → Project order** set to **Manual**, drag projects in the sidebar project picker to arrange them. The picker and command palette follow that order on this device.
 
 ## Tag threads
 

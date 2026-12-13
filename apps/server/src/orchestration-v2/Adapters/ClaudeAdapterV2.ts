@@ -249,7 +249,7 @@ import {
 } from "../../provider/claudeUsageLimits.ts";
 import type { ManagedServerProvider } from "@t3tools/provider-core/server/snapshot";
 import {
-  T3_CODE_BROWSER_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+  T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
@@ -2804,7 +2804,7 @@ Text you write before a tool call may reach the user only as a one-line summary.
 `;
 
 // Claude reads a CLAUDE.md that names a missing browser CLI as the user asking for it, and installs it.
-const CLAUDE_BROWSER_INSTRUCTIONS = `${T3_CODE_BROWSER_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH.trim()} A browser tool that project docs name but that is not installed is no reason to switch: use preview, and do not install it.`;
+const CLAUDE_BROWSER_INSTRUCTIONS = `${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()} A browser tool that project docs name but that is not installed is no reason to switch: use preview, and do not install it.`;
 
 // Native subagents start from their task, not this session's system prompt.
 const subagentInstructions =

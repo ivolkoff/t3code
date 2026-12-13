@@ -85,19 +85,6 @@ const externalProtocolPromptUrl = (rawUrl: string | undefined): string | null =>
   }
 };
 
-// These hosts refuse or degrade on the app and Electron User-Agent tokens (Teams error page, Entra hides
-// passkeys, WhatsApp "use Chrome"). Strip them if a custom or unreduced UA still carries them.
-const CHROME_ONLY_URL_PREFIXES = [
-  "https://teams.cloud.microsoft/",
-  "https://teams.microsoft.com/",
-  "https://login.microsoftonline.com/",
-  "https://login.live.com/",
-  "https://web.whatsapp.com/",
-];
-const isChromeOnlyUrl = (url: string) =>
-  CHROME_ONLY_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
-const APP_USER_AGENT_TOKENS = / (?:T3Code\S*|Electron)\/\S+/g;
-
 /** True for a listed host or any subdomain of a listed domain; `*` matches within a pattern. */
 export const matchesNativeUserAgentHost = (
   entries: ReadonlyArray<BrowserNativeUserAgentHostEntry>,
@@ -1078,13 +1065,6 @@ ${{ url: truncateForPrompt(url) }}`),
               if (nativeDocument && appNativeUserAgent !== null) {
                 headers[userAgentHeader ?? "User-Agent"] = appNativeUserAgent;
                 changed = true;
-              }
-              if (userAgentHeader !== undefined && isChromeOnlyUrl(url)) {
-                const stripped = headers[userAgentHeader]!.replace(APP_USER_AGENT_TOKENS, "");
-                if (stripped !== headers[userAgentHeader]) {
-                  headers[userAgentHeader] = stripped;
-                  changed = true;
-                }
               }
               // Navigations take the session User-Agent, which carries no Client Hints.
               if (

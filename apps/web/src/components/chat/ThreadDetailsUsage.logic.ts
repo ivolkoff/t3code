@@ -12,7 +12,6 @@ import {
   displayLimitWindows,
   hubRoutes,
   instanceHubs,
-  sortAntigravityUsageWindows,
   sortUsageWindows,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
@@ -43,9 +42,7 @@ export function resolveThreadDetailsLimits(
     (provider.usageLimitSourceInstanceId === undefined ? provider.usageLimits : undefined);
   if (!own) return null;
   const driver = account?.driver ?? provider.driver;
-  const orderedWindows = sortUsageWindows(driver, own.windows);
-  const windows =
-    driver === "antigravity" ? sortAntigravityUsageWindows(orderedWindows) : orderedWindows;
+  const windows = sortUsageWindows(driver, own.windows);
   const limits = windows === own.windows ? own : { ...own, windows };
   const hubs = instanceHubs(provider, sources);
   if (
