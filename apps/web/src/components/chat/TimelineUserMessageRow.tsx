@@ -101,6 +101,8 @@ import {
 } from "./TimelineUserMessageRow.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+const SHOW_PROMPT_LINK_BUTTON = false;
+
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
 const MEDIA_EDGE_CLASS_NAME =
   "relative after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-black/9 dark:after:ring-white/12";
@@ -413,7 +415,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
     "";
 
   const revertTurnCount = row.revertTurnCount;
-  const promptLink = promptLinkFor(text);
+  const promptLink = SHOW_PROMPT_LINK_BUTTON ? promptLinkFor(text) : null;
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
   const bodyMounted =
     expanded ||
@@ -734,7 +736,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     resolvedContext.text,
     (reference) => reference.label,
   );
-  const promptLink = promptLinkFor(plainText);
+  const promptLink = SHOW_PROMPT_LINK_BUTTON ? promptLinkFor(plainText) : null;
   const foldSummary = folded
     ? composerFileLinksToPlainText(
         plainText
