@@ -224,7 +224,14 @@ export function ComposerEditor({
               : model
                 ? model.label
                 : token.type === "context"
-                  ? contextChipLabel(token.label, record !== undefined, messages)
+                  ? contextChipLabel(
+                      token.label,
+                      record !== undefined,
+                      messages,
+                      record?.kind === "message" && "preview" in record
+                        ? record.preview
+                        : undefined,
+                    )
                   : token.type === "citation"
                     ? token.value
                     : fileDisplayName(token.value),

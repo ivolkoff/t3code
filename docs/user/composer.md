@@ -72,6 +72,14 @@ Mobile keeps local copies of draft attachments so you can preview them and queue
 }
 ```
 
+## Link to a message
+
+Click or tap the time on a saved message to copy its link. Paste it into another thread and add your question. Open the card to see the original. On Mac, use `Cmd+[` to go back and `Cmd+]` to go forward. If the thread opens in a separate window, switch windows to return.
+
+Unlike **Cite**, a message link shares the opening of the message, not a selection. The agent can read the rest and nearby messages if it has access. Files aren't copied. To share across machines, the destination machine needs a link to the source machine.
+
+Once the server accepts your message, even into its queue, the preview stays in the destination thread. Removing the original or unlinking the machines won't remove that preview. Guests don't see the card, but they can see your comment and the agent's reply.
+
 ## Quote an assistant response
 
 - **Web and desktop**: Select text in an assistant message or an expanded proposed plan and click **Cite** in the toolbar next to the selection. Triple-click to select a whole paragraph or list item. Click the pencil on the chip to add or edit a comment; click the chip to jump back to the source.

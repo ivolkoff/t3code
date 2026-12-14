@@ -5039,6 +5039,32 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           input: {},
           ...inline,
         });
+        if (inline.toolName === "execute") {
+          const exact = yield* projectionStore.getTimelinePage(threadId, {
+            view: "conversation",
+            itemId: secondItemId,
+            limit: 1,
+          });
+          const pos = exact.items[0]!.position;
+          for (const boundary of [{ beforePosition: pos + 1 }, { afterPosition: pos - 1 }]) {
+            const page = yield* projectionStore.getTimelinePage(threadId, {
+              view: "conversation",
+              ...boundary,
+              limit: 1,
+            });
+            assert.deepEqual(
+              page.items.map((row) => row.sourceItemId),
+              [secondItemId],
+            );
+          }
+        } else {
+          const hidden = yield* projectionStore.getTimelinePage(threadId, {
+            view: "conversation",
+            itemId: secondItemId,
+            limit: 1,
+          });
+          assert.deepEqual(hidden.items, []);
+        }
         const window = yield* projectionStore.getThreadSnapshotWindow(threadId, {
           rowLimit: sqlPageLimit,
           userTurnLimit: 10,

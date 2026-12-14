@@ -225,6 +225,7 @@ function OpeningThreadLoadingScreen() {
 type ThreadRouteScreenRouteProps = StaticScreenProps<{
   readonly environmentId?: string;
   readonly threadId?: string;
+  readonly item?: string;
   readonly draft?: NewTaskDraftRouteParams;
   readonly inspector?: ThreadInspectorTarget;
   readonly prompt?: string | string[];
@@ -474,6 +475,8 @@ export function ThreadRouteScreen(props: ThreadRouteScreenProps) {
   );
 }
 
+import { requestThreadMessageJump } from "./threadMessageJump";
+import { TurnItemId as LinkItemId } from "@t3tools/contracts";
 function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   const gt = useGT();
   useAndroidWorkspaceBack();
@@ -482,6 +485,15 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   const params = props.route.params ?? {};
   const environmentIdRaw = firstRouteParam(params.environmentId);
   const threadIdRaw = firstRouteParam(params.threadId);
+  const linkedItem = typeof params.item === "string" && !params.prompt ? params.item : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- передаём внешний адрес очереди переходов после открытия треда
+  useEffect(() => {
+    if (linkedItem?.trim() && threadIdRaw && environmentIdRaw)
+      requestThreadMessageJump(
+        scopedThreadKey(EnvironmentId.make(environmentIdRaw), ThreadId.make(threadIdRaw)),
+        { itemId: LinkItemId.make(linkedItem) },
+      );
+  }, [linkedItem, threadIdRaw, environmentIdRaw]);
   const environmentId = environmentIdRaw ? EnvironmentId.make(environmentIdRaw) : null;
   const { presentation: routeEnvironmentPresentation } = useEnvironmentPresentation(environmentId);
   const routeEnvironmentRuntime = useRemoteEnvironmentRuntime(environmentId);

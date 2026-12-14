@@ -30,6 +30,7 @@ const RPC_AGGREGATES = {
   [ORCHESTRATION_V2_WS_METHODS.renameThreadTag]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.deleteThreadTag]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]: "orchestration",
+  [ORCHESTRATION_V2_WS_METHODS.getMessagePreview]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: "orchestration",
   [ORCHESTRATION_V2_WS_METHODS.getThreadProjection]: "orchestrationV2",

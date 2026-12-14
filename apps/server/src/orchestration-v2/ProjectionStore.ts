@@ -106,6 +106,7 @@ import {
   deriveRunningSubagentCount,
 } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Context from "effect/Context";
+import { conversationMessage } from "./messageReference.ts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -624,7 +625,7 @@ export interface ProjectionTimelinePageOptions {
   readonly beforePosition?: number;
   readonly itemId?: TurnItemId;
   readonly attachmentId?: string;
-  readonly view?: "messages" | "activity";
+  readonly view?: "messages" | "activity" | "conversation";
   readonly limit: number;
 }
 export interface ProjectionTimelinePage {
@@ -10278,6 +10279,111 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       sql
         .withTransaction(
           Effect.gen(function* () {
+            const hydratePage = Effect.fn("ProjectionStore.hydratePage")(function* (
+              page: readonly (TimelineIndexRow & { position: number })[],
+            ) {
+              const sources = yield* encodeTimelineSources(
+                page
+                  .filter((row) => row.synthetic === undefined)
+                  .map((row) => ({ threadId: row.sourceThreadId, id: row.sourceItemId })),
+              );
+              const payloads = yield* sql<{
+                thread_id: string;
+                turn_item_id: string;
+                payload_json: string;
+              }>`
+          SELECT item.thread_id, item.turn_item_id, item.payload_json
+          FROM orchestration_v2_projection_turn_items item JOIN json_each(${sources}) wanted
+          ON item.thread_id = json_extract(wanted.value, '$.threadId')
+            AND item.turn_item_id = json_extract(wanted.value, '$.id')`;
+              const byIdentity = new Map(
+                payloads.map((row) => [`${row.thread_id}:${row.turn_item_id}`, row.payload_json]),
+              );
+              const items = yield* Effect.forEach(page, (row) =>
+                Effect.gen(function* () {
+                  if (row.synthetic !== undefined)
+                    return {
+                      position: row.position,
+                      sourceThreadId: row.sourceThreadId,
+                      sourceItemId: row.sourceItemId,
+                      visibility: row.visibility,
+                      item: row.synthetic,
+                    };
+                  const payload = byIdentity.get(`${row.sourceThreadId}:${row.sourceItemId}`);
+                  if (payload === undefined)
+                    return yield* new ProjectionStoreReadError({
+                      threadId,
+                      cause: "Timeline item disappeared during snapshot",
+                    });
+                  const item = yield* decodeTurnItemPayload(payload).pipe(
+                    Effect.mapError(
+                      (cause) =>
+                        new ProjectionStoreReadError({ threadId: row.sourceThreadId, cause }),
+                    ),
+                  );
+                  return {
+                    position: row.position,
+                    sourceThreadId: row.sourceThreadId,
+                    sourceItemId: row.sourceItemId,
+                    visibility: row.visibility,
+                    item,
+                  };
+                }),
+              );
+              return items;
+            });
+            if (options.view === "conversation" && options.attachmentId === undefined) {
+              const backward = options.beforePosition !== undefined;
+              const items: OrchestrationV2ProjectedTurnItem[] = [];
+              if (options.itemId !== undefined) {
+                const local = yield* openLocalTimeline(threadId);
+                if (local) {
+                  const result = yield* readLocalTimelinePage(local, options);
+                  const exact = yield* hydratePage(result.page);
+                  return {
+                    items: exact.filter((row) => conversationMessage(row) !== null),
+                    totalItems: result.totalItems,
+                    hasMore: false,
+                    hasEarlier: false,
+                  };
+                }
+              }
+              const { visible } = yield* readSnapshotTimelineIndex(threadId, true);
+              const from = options.itemId ? -1 : (options.afterPosition ?? -1);
+              const end = options.itemId
+                ? visible.length
+                : Math.min(options.beforePosition ?? visible.length, visible.length);
+              let cursor = backward ? end - 1 : from + 1;
+              while (cursor > from && cursor < end && items.length <= options.limit) {
+                const batch = [];
+                while (
+                  cursor > from &&
+                  cursor < end &&
+                  batch.length < Math.min(32, options.limit + 1 - items.length)
+                ) {
+                  const position = cursor;
+                  cursor += backward ? -1 : 1;
+                  const row = visible[position]!;
+                  if (
+                    options.itemId
+                      ? row.sourceItemId === options.itemId
+                      : row.item.type === "user_message" ||
+                        row.item.type === "assistant_message" ||
+                        (row.item.type === "dynamic_tool" && row.item.persistentOutput)
+                  )
+                    batch.push({ ...row, position });
+                }
+                for (const row of yield* hydratePage(batch))
+                  if (conversationMessage(row)) items.push(row);
+              }
+              const page = items.slice(0, options.limit);
+              return {
+                items: backward ? page.reverse() : page,
+                totalItems: visible.length,
+                hasEarlier: backward ? items.length > options.limit : from >= 0,
+                hasMore: backward ? end < visible.length : items.length > options.limit,
+              };
+            }
             const local =
               options.attachmentId === undefined &&
               Number.isSafeInteger(options.limit) &&
@@ -10341,54 +10447,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             });
             const { page, totalItems, hasMore, hasEarlier } =
               local === null ? yield* whole : yield* readLocalTimelinePage(local, options);
-            const sources = yield* encodeTimelineSources(
-              page
-                .filter((row) => row.synthetic === undefined)
-                .map((row) => ({ threadId: row.sourceThreadId, id: row.sourceItemId })),
-            );
-            const payloads = yield* sql<{
-              thread_id: string;
-              turn_item_id: string;
-              payload_json: string;
-            }>`
-          SELECT item.thread_id, item.turn_item_id, item.payload_json
-          FROM orchestration_v2_projection_turn_items item JOIN json_each(${sources}) wanted
-          ON item.thread_id = json_extract(wanted.value, '$.threadId')
-            AND item.turn_item_id = json_extract(wanted.value, '$.id')`;
-            const byIdentity = new Map(
-              payloads.map((row) => [`${row.thread_id}:${row.turn_item_id}`, row.payload_json]),
-            );
-            const items = yield* Effect.forEach(page, (row) =>
-              Effect.gen(function* () {
-                if (row.synthetic !== undefined)
-                  return {
-                    position: row.position,
-                    sourceThreadId: row.sourceThreadId,
-                    sourceItemId: row.sourceItemId,
-                    visibility: row.visibility,
-                    item: row.synthetic,
-                  };
-                const payload = byIdentity.get(`${row.sourceThreadId}:${row.sourceItemId}`);
-                if (payload === undefined)
-                  return yield* new ProjectionStoreReadError({
-                    threadId,
-                    cause: "Timeline item disappeared during snapshot",
-                  });
-                const item = yield* decodeTurnItemPayload(payload).pipe(
-                  Effect.mapError(
-                    (cause) =>
-                      new ProjectionStoreReadError({ threadId: row.sourceThreadId, cause }),
-                  ),
-                );
-                return {
-                  position: row.position,
-                  sourceThreadId: row.sourceThreadId,
-                  sourceItemId: row.sourceItemId,
-                  visibility: row.visibility,
-                  item,
-                };
-              }),
-            );
+            const items = yield* hydratePage(page);
             return { items, totalItems, hasMore, hasEarlier };
           }),
         )

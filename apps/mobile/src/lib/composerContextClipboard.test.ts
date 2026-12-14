@@ -1,3 +1,4 @@
+import { contextChipLabel } from "./composerChipPresentation";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   COMPOSER_CONTEXT_MAX_RECORDS,
@@ -30,9 +31,11 @@ vi.mock("expo-file-system", () => ({
 vi.mock("../state/atom-registry", () => ({
   appAtomRegistry: {
     get: (atom: unknown) =>
-      atom === "environments"
-        ? []
-        : { _tag: "Some", value: { httpBaseUrl: "https://source.example" } },
+      atom === "config"
+        ? { messageReferences: true }
+        : atom === "environments"
+          ? []
+          : { _tag: "Some", value: { httpBaseUrl: "https://source.example" } },
   },
 }));
 vi.mock("../state/workspace", () => ({
@@ -148,7 +151,31 @@ beforeEach(() => {
   mocks.remove.mockResolvedValue(undefined);
 });
 
+vi.mock("../state/orchestration", () => ({
+  orchestrationEnvironment: { messagePreview: (query: unknown) => query },
+}));
+vi.mock("../state/server", () => ({ serverEnvironment: { configValueAtom: () => "config" } }));
 describe("mobile context clipboard imports", () => {
+  it("requests the pasted message through the destination and retains its address", async () => {
+    const preview = {
+      title: "A",
+      author: "User",
+      timestamp: "2026-12-13T00:00:00Z",
+      opening: "Hi",
+      attachmentOnly: false,
+    };
+    mocks.execute.mockResolvedValueOnce({ _tag: "Success", value: preview });
+    const text = "https://app.t3.codes/threads/env/a?item=1";
+    const result = await importComposerContextClipboard(
+      { text, fragment: "", html: "" },
+      0,
+      new AbortController().signal,
+      0,
+      EnvironmentId.make("env"),
+    );
+    expect(contextChipLabel("Message", true, undefined, preview)).toContain("Hi");
+    expect(result?.context.records[0]).toMatchObject({ kind: "message", href: text, preview });
+  });
   it("copies original bytes and rewrites file bindings using a signal without throwIfAborted", async () => {
     const signal = { aborted: false } as AbortSignal;
     const result = await importComposerContextClipboard(clipboard, 0, signal);

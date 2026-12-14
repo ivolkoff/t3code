@@ -194,6 +194,7 @@ type RawThreadFeedEntry = (
     }
   | {
       readonly type: "sent-message";
+      readonly sourceItemId: TurnItemId;
       readonly id: string;
       readonly createdAt: string;
       readonly runId: RunId | null;
@@ -1359,6 +1360,18 @@ export function failedFeedRunIds(
   return failed;
 }
 
+export function messageEntryId(
+  feed: readonly ThreadFeedEntry[],
+  itemId: TurnItemId,
+): string | null {
+  return (
+    feed.find((entry) =>
+      entry.type === "message"
+        ? entry.message.projectedItem?.sourceItemId === itemId
+        : entry.type === "sent-message" && entry.sourceItemId === itemId,
+    )?.id ?? null
+  );
+}
 export function threadFeedEntryMatchesSource(
   entry: {
     readonly type: string;
@@ -1367,7 +1380,7 @@ export function threadFeedEntryMatchesSource(
   },
   sourceId: string,
 ): boolean {
-  if (entry.type === "message") return entry.id === sourceId;
+  if (entry.type === "message" || entry.type === "sent-message") return entry.id === sourceId;
   if (entry.type !== "activity-group") return false;
   const item = entry.activities?.[0]?.projectedItem.item;
   return item?.type === "proposed_plan" && item.id === sourceId;
@@ -2098,7 +2111,7 @@ function liveAnswerPreview(feed: ReadonlyArray<ThreadFeedEntry>): string | null 
 
 export interface ThreadFeedDisplay {
   readonly toolCallVisibility: ToolCallVisibility;
-  readonly revealedMessageId: MessageId | null;
+  readonly revealedMessageId: string | null;
   /** Bare commands run in cmd or PowerShell, where `\` separates paths. */
   readonly windowsHost?: boolean;
 }
@@ -3124,6 +3137,7 @@ export function buildThreadFeed(
     if (sentMessage !== undefined) {
       const entry: RawThreadFeedEntry = {
         type: "sent-message",
+        sourceItemId: row.sourceItemId,
         id: `sent-message:${row.visibility}:${row.sourceThreadId}:${row.sourceItemId}`,
         historyEndOrdinal: item.ordinal,
         createdAt,

@@ -242,8 +242,9 @@ export async function saveQueuedRunEdit(
   // The composer draft holds only the chips added while editing; the message keeps its own.
   const keptRecords = (edit.context?.records ?? []).filter(
     (record) =>
-      !("attachmentId" in record) ||
-      attachments.some((attachment) => attachment.id === record.attachmentId),
+      record.kind !== "message" &&
+      (!("attachmentId" in record) ||
+        attachments.some((attachment) => attachment.id === record.attachmentId)),
   );
   const finish = queuedRunEdits.startSave(key);
   if (finish === null) return null;
@@ -257,7 +258,7 @@ export async function saveQueuedRunEdit(
       edit: {
         messageId: edit.messageId,
         attachments,
-        ...(addedRecords.length === 0
+        ...(addedRecords.length === 0 && !edit.context?.records.some((r) => r.kind === "message")
           ? {}
           : {
               context: {

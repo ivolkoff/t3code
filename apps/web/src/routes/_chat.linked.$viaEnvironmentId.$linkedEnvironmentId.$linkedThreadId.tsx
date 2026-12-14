@@ -1,10 +1,11 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 
 import { LinkedThreadPage } from "../components/chat/LinkedThreadPage";
 
 const isEnvironmentId = Schema.is(EnvironmentId);
+const isTurnItemId = Schema.is(TurnItemId);
 const isThreadId = Schema.is(ThreadId);
 
 // A thread on a linked environment this client is not connected to, read through `viaEnvironmentId`.
@@ -14,8 +15,10 @@ export const Route = createFileRoute(
 )({
   // `connect` pairs this client with the thread's environment without being asked: a moved thread
   // is the user's own, so it should take messages as soon as it can.
-  validateSearch: (search: Record<string, unknown>): { readonly connect?: true } =>
-    search.connect === true ? { connect: true } : {},
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...(search.connect === true ? { connect: true as const } : {}),
+    ...(isTurnItemId(search.item) ? { item: search.item } : {}),
+  }),
   beforeLoad: ({ params }) => {
     if (
       !isEnvironmentId(params.viaEnvironmentId) ||
@@ -27,9 +30,10 @@ export const Route = createFileRoute(
   },
   component: function LinkedThreadRoute() {
     const params = Route.useParams();
-    const { connect } = Route.useSearch();
+    const { connect, item } = Route.useSearch();
     return (
       <LinkedThreadPage
+        itemId={item}
         viaEnvironmentId={EnvironmentId.make(params.viaEnvironmentId)}
         environmentId={EnvironmentId.make(params.linkedEnvironmentId)}
         threadId={ThreadId.make(params.linkedThreadId)}

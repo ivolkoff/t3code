@@ -423,6 +423,18 @@ it.effect("gives the guest a command's detail and output, but no file diffs", ()
   Effect.gen(function* () {
     const { guestShares, credential } = yield* shareThread;
     const { token: session } = yield* guestShares.redeem({ credential, name: "Sam" });
+    const read = yield* writeItem("item:read", {
+      type: "dynamic_tool",
+      status: "completed",
+      toolName: "t3-code.t3_thread_read",
+      input: { itemId: "private-item" },
+      output: "private-result",
+    });
+    const opening = yield* Stream.runCollect(Stream.take(yield* guestShares.stream(session), 2));
+    assert.notInclude(
+      JSON.stringify([opening, yield* guestShares.item(session, read)]),
+      "private-",
+    );
     const command = yield* writeItem("item:command", {
       type: "command_execution",
       status: "completed",
@@ -1285,7 +1297,24 @@ it.effect(
               ordinal: index + 2,
               type: "user_message" as const,
               messageId: MessageId.make(`message:dedupe-turn-${index}`),
-              text: `Turn ${index}`,
+              text: `Turn ${index} [Message](t3-context://v1/message/card)`,
+              context: {
+                version: 1 as const,
+                records: [
+                  {
+                    version: 1 as const,
+                    kind: "message" as const,
+                    contextId: "card" as never,
+                    label: "Message",
+                    href: "https://app.t3.codes/threads/env/private?item=private-item",
+                    ref: {
+                      environmentId: "env" as never,
+                      threadId,
+                      itemId: TurnItemId.make("private-item"),
+                    },
+                  },
+                ],
+              },
               createdBy: "user" as const,
               creationSource: "web" as const,
               inputIntent: "turn_start" as const,
@@ -1349,6 +1378,8 @@ it.effect(
       if (opening?.type !== "thread" || opening.item.kind !== "snapshot") {
         return assert.fail("Expected the thread snapshot second.");
       }
+      assert.notInclude(JSON.stringify(opening), "private-item");
+      assert.notInclude(JSON.stringify(opening), "t3-context://v1/message/card");
       assert.strictEqual(opening.item.turnItemsOmitLocalVisible, true);
       assert.strictEqual(opening.item.idTable, true);
       assert.strictEqual(opening.item.projection.turnItems.length, 0);

@@ -1,4 +1,10 @@
 {
+  "6d9e35f578d63286": "User",
+  "b8e1f509dbb5e05b": "Message link",
+  "6bc16c2986fda4d3": "Link copied",
+  "6193d7c1fc20a50a": "Failed to copy link",
+  "dd5281883ae7a7ff": "Copy message link",
+  "f61f4ec8f38ef5c8": "Message preview unavailable. Retry or remove the link.",
   "58340a699c9ec941": "Side chat",
   "ee478f4526b4ca8f": "Thread",
   "e059497cb4d3306a": ["Thread on ", ["machine"]],

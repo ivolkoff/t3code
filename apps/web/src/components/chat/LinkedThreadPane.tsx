@@ -25,6 +25,8 @@ import {
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
+import { MAX_CITATION_PAGES } from "./citationProcedure";
+import { useRef } from "react";
 import { ReadOnlyThreadTimeline } from "./ReadOnlyThreadTimeline";
 
 /**
@@ -99,6 +101,30 @@ export function LinkedThread(props: {
   const [turnItemSource] = useState(() => linkedThreadItemSource(surface));
   const label = surface.label;
   const projection = view?.thread.projection ?? null;
+  const jump = useRef({ key: "", cursor: "", pages: 0 });
+  const linkedItem = surface.itemId;
+  const found =
+    linkedItem && projection?.visibleTurnItems.some((row) => row.sourceItemId === linkedItem);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- запрашиваем следующую страницу удалённой истории до нужной записи
+  useEffect(() => {
+    if (
+      !view ||
+      !linkedItem ||
+      found ||
+      !props.visible ||
+      view.history.loading ||
+      view.history.failed
+    )
+      return;
+    const key = surface.id + linkedItem;
+    if (jump.current.key !== key) jump.current = { key, cursor: "", pages: 0 };
+    const cursor = view.thread.historyCursor;
+    if (!cursor || jump.current.pages >= MAX_CITATION_PAGES || jump.current.cursor === cursor)
+      return;
+    jump.current.pages++;
+    jump.current.cursor = cursor;
+    view.loadEarlier();
+  }, [view, linkedItem, found, props.visible, surface.id]);
   const connection = useConnectLinkedEnvironment(panelRef, surface);
   const connectState = connection.state;
   const connecting = connectState.phase === "connecting";
@@ -227,6 +253,15 @@ export function LinkedThread(props: {
         </>
       ) : (
         <ReadOnlyThreadTimeline
+          messageTarget={
+            linkedItem && found
+              ? {
+                  environmentId: surface.environmentId,
+                  threadId: surface.threadId,
+                  itemId: linkedItem,
+                }
+              : undefined
+          }
           // No ":" so the timeline finds no environment thread behind the key.
           threadKey={`linked-${encodeURIComponent(surface.id)}`}
           projection={projection}

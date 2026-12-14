@@ -80,6 +80,20 @@ const serveBox = Effect.gen(function* () {
     getThreadHistoryPage: (_threadId, cursor) =>
       Effect.succeed({ snapshotSequence: 7, items: [], hasMoreHistory: false, nextCursor: cursor }),
     getTurnItem: () => Effect.succeed({ item: null }),
+    getTimelinePage: () =>
+      Effect.succeed({
+        items: [
+          {
+            item: {
+              type: "assistant_message",
+              status: "completed",
+              updatedAt: DateTime.makeUnsafe(0),
+              text:
+                "x".repeat(260) + " /api/hooks/task-1/wJalrXUtnFEMI_K7MDENG-bPxRfiCYEXAMPLEKEY1234",
+            },
+          },
+        ],
+      } as never),
   });
   const peer = yield* servePeer(box, Layer.empty, LinkThreadHttp.layer).pipe(
     Effect.provide(
@@ -152,6 +166,8 @@ it.effect("relays a linked thread's snapshot and live items, and stops when the 
         nextCursor: "cursor-1",
       });
       expect(yield* a.relay.item({ ...input, itemId: boxItem })).toEqual({ item: null });
+      const preview = yield* a.relay.messagePreview({ ...input, itemId: boxItem });
+      expect(preview.opening).toBe("x".repeat(260) + " /api/hooks/task-1/[withheld]");
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

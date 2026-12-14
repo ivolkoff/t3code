@@ -1,3 +1,4 @@
+import { messageSendState, restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -31,7 +32,7 @@ import {
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
   type ScopedThreadRef,
-  type ThreadContextRecord,
+  type ThreadOrMessageContext,
   type ThreadId,
   ProviderInteractionMode,
   RuntimeMode,
@@ -622,8 +623,31 @@ export function useComposerSend(input: ComposerSendInput) {
     };
     const warnStrandedThreadContext = (
       text: string,
-      records: ReadonlyArray<ThreadContextRecord>,
+      records: ReadonlyArray<ThreadOrMessageContext>,
     ) => {
+      const active = referencedThreadContexts({ prompt: text, threadContexts: records });
+      const state = messageSendState(
+        readEnvironmentPresentation(environmentId)?.serverConfig?.messageReferences,
+        active,
+      );
+      if (state !== "ready") {
+        if (state === "restore") {
+          const store = useComposerDraftStore.getState();
+          const draft = store.getComposerDraft(composerDraftTarget);
+          if (draft) {
+            store.setPrompt(composerDraftTarget, restoreMessageLinks(draft.prompt, active));
+            store.setThreadContexts(
+              composerDraftTarget,
+              draft.threadContexts.filter((r) => r.kind !== "message"),
+            );
+          }
+        }
+        toastManager.add({
+          type: "warning",
+          title: m(msg("Message preview unavailable. Retry or remove the link.")),
+        });
+        return true;
+      }
       const strandedThread = threadContextsOutsideEnvironment({
         text,
         records,
@@ -631,6 +655,13 @@ export function useComposerSend(input: ComposerSendInput) {
         linkedEnvironments,
       })[0];
       if (!strandedThread) return false;
+      if (strandedThread.kind === "message") {
+        toastManager.add({
+          type: "warning",
+          title: m(msg("Attached thread is on another machine")),
+        });
+        return true;
+      }
       const owner =
         readEnvironmentPresentation(strandedThread.environmentId)?.entry.target.label ?? null;
       toastManager.add(
@@ -1894,6 +1925,11 @@ export function useComposerSend(input: ComposerSendInput) {
         );
       } else {
         const retryComposerImages = restoreComposerDraft(composerDraftTarget, sendSnapshot);
+        const store = useComposerDraftStore.getState();
+        for (const record of store.getComposerDraft(composerDraftTarget)?.threadContexts ?? []) {
+          if (record.kind === "message")
+            store.setMessagePreview(composerDraftTarget, record, undefined);
+        }
         if (currentRouteThreadKeyRef.current === routeThreadKey) {
           promptRef.current = sendSnapshot.draftText;
           composerImagesRef.current = retryComposerImages;

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadContextRecord } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadOrMessageContext } from "@t3tools/contracts";
 import { msg } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { collectInlineContextIds } from "../../lib/composerContextReferences";
@@ -30,8 +30,8 @@ export function composerDraftContentChanged(
 /** Attached threads the prompt still links to; replacing linked text leaves stale records. */
 export function referencedThreadContexts(draft: {
   readonly prompt: string;
-  readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
-}): ReadonlyArray<ThreadContextRecord> {
+  readonly threadContexts: ReadonlyArray<ThreadOrMessageContext>;
+}): ReadonlyArray<ThreadOrMessageContext> {
   if (draft.threadContexts.length === 0) return [];
   const referenced = new Set(collectInlineContextIds(draft.prompt));
   return draft.threadContexts.filter((record) => referenced.has(record.contextId));
@@ -41,7 +41,7 @@ export function referencedThreadContexts(draft: {
 export function loadBalancingSendWarning(
   input: {
     readonly pending: boolean;
-    readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
+    readonly threadContexts: ReadonlyArray<ThreadOrMessageContext>;
     readonly candidateEnvironmentIds: ReadonlyArray<EnvironmentId>;
   },
   resolve: MessageResolver = m,
@@ -57,7 +57,10 @@ export function loadBalancingSendWarning(
   const noMachineReadsEveryThread =
     input.threadContexts.length > 0 &&
     !input.candidateEnvironmentIds.some((environmentId) =>
-      input.threadContexts.every((record) => record.environmentId === environmentId),
+      input.threadContexts.every(
+        (record) =>
+          (record.kind === "message" ? record.ref : record).environmentId === environmentId,
+      ),
     );
   return {
     title: resolve(msg("Choose a machine to continue")),

@@ -25,6 +25,27 @@ const ref = (environmentId: string, threadId = "chat-1") => ({
 });
 const v1 = (threadId: string) => ({ environmentId: null, threadId: ThreadId.make(threadId) });
 const local = EnvironmentId.make("local");
+
+it("message links keep the exact item and never consume prompt links", () => {
+  const url = "https://app.t3.codes/threads/env/chat-1?item=turn%3Aa%2Fb%253A1%2E";
+  const target = { ...ref("env"), itemId: "turn:a/b%3A1.", hosted: true };
+  expect(parseThreadLinkHref(url)).toEqual(target);
+  expect(
+    threadLinkCandidates(
+      { ...ref("env", "a%3Ab"), itemId: parseThreadLinkHref(url)!.itemId! },
+      local,
+    ),
+  ).toEqual([ref("env", "a%3Ab")]);
+  for (const bad of [
+    url + "&item=x",
+    url + "&prompt=go",
+    url.replace("app.t3.codes", "elsewhere.invalid"),
+  ]) {
+    expect(parseThreadLinkHref(bad)).toBeNull();
+    expect(replaceThreadLinks(bad, () => "wrong")).toBe(bad);
+  }
+  expect(relabelThreadLinks(`[old](${url})`, local, () => "new")).toBe(`[new](${url})`);
+});
 const titlesIn =
   (titles: Record<string, Record<string, string>>) =>
   ({ environmentId, threadId }: ScopedThreadRef) =>

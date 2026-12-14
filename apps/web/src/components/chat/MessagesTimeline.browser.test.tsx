@@ -1259,6 +1259,84 @@ describe("MessagesTimeline citations", () => {
     });
   });
 
+  it("opens a folded agent message without search", async () => {
+    const entries = ["first", "second"].map((id) => ({
+      ...message(
+        "Identical",
+        { createdBy: "agent", senderThreadId: SENDER_THREAD_ID },
+        `msg-${id}`,
+      ),
+      projectedItem: v2Item("user_message", {
+        id,
+        status: "completed",
+        text: "Identical",
+        attachments: [],
+      }),
+    }));
+
+    await using _screen = await renderTimeline(entries, {
+      routeThreadKey: "environment-local:thread-a",
+      citationHistory: { _tag: "found" },
+      citationRequest: {
+        key: "jump",
+        citation: {
+          environmentId: ENVIRONMENT_ID,
+          threadId: ThreadId.make("thread-a"),
+          itemId: TurnItemId.make("first"),
+        },
+      },
+    });
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-message-id="msg-first"] [aria-expanded="true"]'),
+      ).not.toBeNull(),
+    );
+  });
+  it("copies and reveals the exact user item rather than an identical message", async () => {
+    const entries = ["first", "second"].map((id) => ({
+      ...message("Identical", {}, `msg-${id}`),
+      projectedItem: v2Item("user_message", {
+        id,
+        status: "completed",
+        text: "Identical",
+        attachments: [],
+      }),
+    }));
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    await using _screen = await renderTimeline(entries, {
+      routeThreadKey: "environment-local:thread-a",
+      citationHistory: { _tag: "found" },
+      citationRequest: {
+        key: "jump",
+        citation: {
+          environmentId: ENVIRONMENT_ID,
+          threadId: ThreadId.make("thread-a"),
+          itemId: TurnItemId.make("first"),
+        },
+      },
+    });
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('[data-message-id="msg-first"] [aria-label="Copy message link"]'),
+      ).not.toBeNull(),
+    );
+    document
+      .querySelector<HTMLButtonElement>(
+        '[data-message-id="msg-first"] [aria-label="Copy message link"]',
+      )!
+      .click();
+    await vi.waitFor(() =>
+      expect(write).toHaveBeenCalledWith(
+        "https://app.t3.codes/threads/environment-local/thread-a?item=first",
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector("[data-citation-highlighted]")?.getAttribute("data-message-id"),
+      ).toBe("msg-first"),
+    );
+  });
+
   function CitationFollowTimeline({
     entries,
     routeThreadKey,

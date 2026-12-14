@@ -1,3 +1,4 @@
+import { MessagePreviewError } from "./composerContext.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -2445,6 +2446,15 @@ const WsOrchestrationV2GetThreadLinkMetadataRpc = Rpc.make(
   },
 );
 
+const WsOrchestrationV2GetMessagePreviewRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.getMessagePreview,
+  {
+    payload: OrchestrationV2RpcSchemas.getMessagePreview.input,
+    success: OrchestrationV2RpcSchemas.getMessagePreview.output,
+    error: Schema.Union([MessagePreviewError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsOrchestrationV2GetWorktreeThreadIdsRpc = Rpc.make(
   ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds,
   {
@@ -3035,6 +3045,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2RenameThreadTagRpc,
   WsOrchestrationV2DeleteThreadTagRpc,
   WsOrchestrationV2GetThreadLinkMetadataRpc,
+  WsOrchestrationV2GetMessagePreviewRpc,
   WsOrchestrationV2GetWorktreeThreadIdsRpc,
   WsOrchestrationV2GetOlderSettledThreadsRpc,
   WsOrchestrationV2GetThreadProjectionRpc,

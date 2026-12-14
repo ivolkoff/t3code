@@ -44,7 +44,14 @@ export function readPastedComposerClipboard(
   const threads = threadLinkContextReferences(text, copied?.records ?? [], threadTitle);
   const source =
     copied?.source ??
-    (threads.records[0] ? { environmentId: threads.records[0].environmentId } : null);
+    (threads.records[0]
+      ? {
+          environmentId:
+            threads.records[0].kind === "message"
+              ? threads.records[0].ref.environmentId
+              : threads.records[0].environmentId,
+        }
+      : null);
   if (source === null) return { text, context: null };
   const pastedIds = new Set<string>(
     collectComposerContextReferences(threads.text).map((occurrence) => occurrence.contextId),

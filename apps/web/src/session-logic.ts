@@ -128,6 +128,7 @@ export type TimelineEntry = (
   | {
       readonly id: string;
       readonly kind: "sent-message";
+      readonly sourceItemId?: TurnItemId;
       readonly createdAt: string;
       readonly runId: RunId | null;
       readonly text: string;
@@ -752,6 +753,7 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       entries.push({
         id: item.id,
         kind: "sent-message",
+        sourceItemId: row.sourceItemId,
         createdAt,
         historyOrdinal: item.ordinal,
         runId: item.runId,

@@ -1889,6 +1889,31 @@ it.effect("does not run a message in the project root after an empty worktree la
   }).pipe(Effect.provide(harness.layer));
 });
 
+const layerFiles = ServerConfig.layerTest(process.cwd(), { prefix: "t3-message-intake-" }).pipe(
+  Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+);
+
+it.effect("an empty launch receipt cannot authorize a new message reference", () => {
+  const harness = makeHarness({});
+  return Effect.gen(function* () {
+    const input = launchInput({ thread: "empty", command: "empty" });
+    yield* ThreadMessageIntake.launchThread(input);
+    const result = yield* ThreadMessageIntake.launchThread({
+      ...input,
+      initialMessage: {
+        messageId: MessageId.make("first"),
+        text: "[Message](t3-context://v1/message/card)",
+        attachments: [],
+      },
+    }).pipe(Effect.flip);
+    assert.equal(result._tag, "MessagePreviewError");
+    const accepted = yield* ThreadMessageIntake.launchThread({
+      ...input,
+      initialMessage: { messageId: MessageId.make("verified"), text: "plain", attachments: [] },
+    });
+    assert.equal(accepted.projection.messages.length, 1);
+  }).pipe(Effect.provide(Layer.mergeAll(harness.layer, layerFiles)));
+});
 it.effect("replays a server-allocated launch", () =>
   Effect.gen(function* () {
     const setupEntered = yield* Deferred.make<void>();
@@ -2249,9 +2274,6 @@ it.effect("creates a strong provider-thread mapping for an imported native sessi
 
 it.effect("shared intake preserves durable attachment bytes after a lost launch result", () => {
   const harness = makeHarness();
-  const layerFiles = ServerConfig.layerTest(process.cwd(), { prefix: "t3-message-intake-" }).pipe(
-    Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
-  );
   return Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
     const fs = yield* FileSystem.FileSystem;
@@ -2309,6 +2331,7 @@ it.effect("shared intake preserves durable attachment bytes after a lost launch 
               }),
             ),
           ),
+        createdRun: launches.createdRun,
         checkWorktreeBase: launches.checkWorktreeBase,
         isNonGitProject: launches.isNonGitProject,
         childWorktreeRepositories: launches.childWorktreeRepositories,

@@ -617,7 +617,24 @@ function assistantMessage(updatedAt = "2026-06-20T00:00:03.000Z") {
   };
 }
 
+import { messageEntryId } from "./threadFeed.ts";
 describe("buildThreadFeed", () => {
+  it("finds a sent message by source item, not by its generated row key", () => {
+    const row = projected(
+      {
+        ...base("sent", "2026-06-20T00:00:02.000Z", 1),
+        type: "dynamic_tool",
+        status: "completed",
+        toolName: "execute",
+        input: {},
+        output: { sentMessage: "Hello" },
+      },
+      0,
+    );
+    const feed = buildThreadFeed([row]);
+    expect(feed[0]?.type).toBe("sent-message");
+    expect(messageEntryId(feed, row.sourceItemId)).toBe(feed[0]?.id);
+  });
   it("hides a withdrawn reply after its replacement completes", () => {
     const reply = assistantMessage();
     const withdrawn: OrchestrationV2TurnItem = {

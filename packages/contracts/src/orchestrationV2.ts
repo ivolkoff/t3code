@@ -1,4 +1,9 @@
-import { OrchestrationMessageContext } from "./composerContext.ts";
+import {
+  MessagePreview,
+  MessageRef,
+  MessagePreviewError,
+  OrchestrationMessageContext,
+} from "./composerContext.ts";
 import { withRecordIdTable } from "./orchestrationV2IdTable.ts";
 import { withCompactShellWire } from "./orchestrationV2ShellWire.ts";
 import * as DateTime from "effect/DateTime";
@@ -4622,6 +4627,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   renameThreadTag: "orchestration.renameThreadTag",
   deleteThreadTag: "orchestration.deleteThreadTag",
   getThreadLinkMetadata: "orchestration.getThreadLinkMetadata",
+  getMessagePreview: "orchestration.getMessagePreview",
   getWorktreeThreadIds: "orchestration.getWorktreeThreadIds",
   getOlderSettledThreads: "orchestration.getOlderSettledThreads",
   getThreadProjection: "orchestration.getThreadProjection",
@@ -5146,6 +5152,7 @@ export type OrchestrationV2ThreadStreamItem = typeof OrchestrationV2ThreadStream
 export class OrchestrationV2DispatchCommandError extends Schema.TaggedError<OrchestrationV2DispatchCommandError>()(
   "OrchestrationV2DispatchCommandError",
   {
+    messageReferenceError: Schema.optional(MessagePreviewError.fields.reason),
     commandId: CommandId,
     commandType: Schema.String,
     message: Schema.String,
@@ -5174,6 +5181,7 @@ export class OrchestrationV2GetShellSnapshotError extends Schema.TaggedError<Orc
 export class OrchestrationV2ThreadLaunchError extends Schema.TaggedError<OrchestrationV2ThreadLaunchError>()(
   "OrchestrationV2ThreadLaunchError",
   {
+    messageReferenceError: Schema.optional(MessagePreviewError.fields.reason),
     commandId: CommandId,
     projectId: ProjectId,
     message: Schema.String,
@@ -5501,6 +5509,7 @@ export const OrchestrationV2RpcSchemas = {
     input: OrchestrationV2GetThreadTitlesInput,
     output: Schema.Record(ThreadId, OrchestrationV2ThreadLinkMetadata),
   },
+  getMessagePreview: { input: MessageRef, output: MessagePreview },
   getWorktreeThreadIds: {
     input: OrchestrationV2GetWorktreeThreadIdsInput,
     output: OrchestrationV2WorktreeThreadIds,

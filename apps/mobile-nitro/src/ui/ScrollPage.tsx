@@ -53,6 +53,7 @@ function flattenFragments(children: ReactNode, prefix = ""): ReactNode[] {
  */
 export function ScrollPage(props: {
   readonly children: ReactNode;
+  readonly anchorKey?: string | null;
   readonly gap?: number;
   readonly paddingTop?: number;
   readonly paddingBottom?: number;
@@ -70,6 +71,13 @@ export function ScrollPage(props: {
     }),
   );
   const blocks = flattenFragments(props.children);
+  const anchorKey = props.anchorKey;
+  const anchor = anchorKey
+    ? blocks.find(
+        (node) =>
+          isValidElement<{ entry?: { id: string } }>(node) && node.props.entry?.id === anchorKey,
+      )
+    : null;
   const gap = props.gap ?? 0;
   const inset = props.paddingHorizontal ?? 0;
 
@@ -87,6 +95,9 @@ export function ScrollPage(props: {
   return (
     <KeyboardInset layout={{ flex: 1 }}>
       <List
+        {...(isValidElement(anchor) && anchor.key !== null
+          ? { anchorItem: { key: String(anchor.key), type: "block" as const } }
+          : {})}
         dataSource={rows}
         renderers={renderers}
         estimatedItemSize={80}

@@ -687,13 +687,15 @@ export function NewTaskDraftScreen(props: {
     })[0];
     if (strandedThread) {
       const owner = flow.environments.find(
-        (environment) => environment.environmentId === strandedThread.environmentId,
+        (environment) =>
+          environment.environmentId ===
+          (strandedThread.kind === "message" ? strandedThread.ref : strandedThread).environmentId,
       )?.environmentLabel;
       Dialog.alert(
         gt`Attached thread unavailable`,
         owner === undefined
-          ? gt`"${{ title: strandedThread.title }}" is on another machine. Switch back to its machine or remove it from the draft.`
-          : gt`"${{ title: strandedThread.title }}" is on another machine. Switch back to ${{ owner }} or remove it from the draft.`,
+          ? gt`"${{ title: strandedThread.label }}" is on another machine. Switch back to its machine or remove it from the draft.`
+          : gt`"${{ title: strandedThread.label }}" is on another machine. Switch back to ${{ owner }} or remove it from the draft.`,
       );
       return null;
     }

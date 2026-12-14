@@ -4,6 +4,7 @@ import {
   OrchestrationV2ThreadStreamItem,
   PEER_LINK_THREAD_HISTORY_ROUTE,
   PEER_LINK_THREAD_ITEM_ROUTE,
+  PEER_LINK_MESSAGE_PREVIEW_ROUTE,
   PEER_LINK_THREAD_STREAM_ROUTE,
   ThreadId,
   TurnItemId,
@@ -142,6 +143,26 @@ const historyRoute = HttpRouter.add(
   }),
 );
 
+import { localMessagePreview } from "../orchestration-v2/messagePreview.ts";
+const previewRoute = HttpRouter.add(
+  "GET",
+  PEER_LINK_MESSAGE_PREVIEW_ROUTE,
+  Effect.gen(function* () {
+    const admitted = yield* admitLink;
+    if (HttpServerResponse.isHttpServerResponse(admitted)) return admitted;
+    const item = admitted.params.get("item");
+    if (!item?.trim()) return refusal(400, "invalid_request");
+    const preview = yield* localMessagePreview({
+      threadId: admitted.threadId,
+      itemId: TurnItemId.make(item),
+    }).pipe(Effect.option);
+    if (preview._tag === "None") return refusal(404, "thread_not_found");
+    return withLinkExpiry(
+      HttpServerResponse.jsonUnsafe(preview.value, { headers: NO_STORE }),
+      admitted.linkExpiresAt,
+    );
+  }),
+);
 const itemRoute = HttpRouter.add(
   "GET",
   PEER_LINK_THREAD_ITEM_ROUTE,
@@ -163,4 +184,4 @@ const itemRoute = HttpRouter.add(
 );
 
 /** What an environment serves of its threads to the environments linked to it. */
-export const layer = Layer.mergeAll(streamRoute, historyRoute, itemRoute);
+export const layer = Layer.mergeAll(streamRoute, historyRoute, previewRoute, itemRoute);

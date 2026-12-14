@@ -29,7 +29,7 @@ import type {
   ResponseContextRecord,
   ReviewCommentContextRecord,
   TerminalContextRecord,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
   ThreadId,
 } from "@t3tools/contracts";
 import { mFallback, msg, plural as gtPlural, part, select } from "gt-react";
@@ -379,8 +379,8 @@ export function previewAnnotationContextReference(
   };
 }
 
-export function threadContextReference(record: ThreadContextRecord): ComposerContextReference {
-  return { kind: "thread", contextId: record.contextId, label: record.label };
+export function threadContextReference(record: ThreadOrMessageContext): ComposerContextReference {
+  return { kind: record.kind, contextId: record.contextId, label: record.label };
 }
 
 export function isResponseContextRecord(
@@ -642,7 +642,7 @@ export function buildMessageContext(input: {
   terminalContexts: ReadonlyArray<TerminalContextDraft>;
   reviewComments: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
-  threadContexts?: ReadonlyArray<ThreadContextRecord>;
+  threadContexts?: ReadonlyArray<ThreadOrMessageContext>;
   environmentContexts?: ReadonlyArray<EnvironmentContextRecord>;
   replyTo?: ResponseContextRecord | null;
   attachments?: ReadonlyArray<BoundComposerAttachment>;

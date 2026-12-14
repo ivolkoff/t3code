@@ -6,6 +6,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
   ChatAttachmentId,
+  EnvironmentId,
   CommandId,
   GuestMessageId,
   MessageId,
@@ -31,13 +32,71 @@ import * as ThreadMessageIntake from "./ThreadMessageIntake.ts";
 const dispatchCommand = (command: OrchestrationV2Command, sender = { managesProviders: true }) =>
   ThreadMessageIntake.dispatchCommand(command, sender);
 
+import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as PeerThreadRelay from "../peer/PeerThreadRelay.ts";
 const layerIntakeTest = ServerConfig.layerTest(process.cwd(), {
   prefix: "t3-question-intake-",
 }).pipe(
   Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
   Layer.provideMerge(ServerSettings.layerTest()),
+  Layer.provideMerge(Layer.mock(ServerEnvironment.ServerEnvironment)({})),
+  Layer.provideMerge(Layer.mock(PeerThreadRelay.PeerThreadRelay)({})),
 );
 
+import { threadLinkContextReferences } from "@t3tools/shared/composerContextReferences";
+it.effect("revalidates preview before acceptance but never after a receipt", () =>
+  Effect.gen(function* () {
+    const { text, records } = threadLinkContextReferences(
+      "https://app.t3.codes/threads/other/a?item=first comment",
+      [],
+      () => undefined,
+    );
+    const preview = {
+      title: "A",
+      author: "User",
+      timestamp: "2026-12-13T00:00:00Z",
+      opening: "Hi",
+      attachmentOnly: false,
+    };
+    let reads = 0,
+      accepted = false;
+    const threads = Layer.mock(ThreadManagementService.ThreadManagementService)({
+      hasReceipt: () => Effect.succeed(accepted),
+      getThreadRecords: () => Effect.succeed({ runs: [] } as never),
+      dispatch: () => {
+        const replayed = accepted;
+        accepted = true;
+        return Effect.succeed({ replayed, storedEvents: [], sequence: 1 } as never);
+      },
+    });
+    const remote = Layer.mock(PeerThreadRelay.PeerThreadRelay)({
+      messagePreview: () => {
+        reads++;
+        return Effect.succeed(preview);
+      },
+    });
+    const server = Layer.mock(ServerEnvironment.ServerEnvironment)({
+      getEnvironmentId: Effect.succeed(EnvironmentId.make("local")),
+    });
+    const send = (opening: string) =>
+      dispatchCommand({
+        type: "queued-run.edit",
+        commandId: CommandId.make("send"),
+        threadId: ThreadId.make("b"),
+        runId: RunId.make("queued"),
+        text,
+        context: {
+          version: 1,
+          records: records.map((r) => ({ ...r, preview: { ...preview, opening } })),
+        },
+      }).pipe(Effect.provide(Layer.mergeAll(threads, remote, server)));
+    expect(yield* Effect.flip(send("stale"))).toMatchObject({ reason: "changed" });
+    expect(accepted).toBe(false);
+    expect((yield* send("Hi")).replayed).toBe(false);
+    expect((yield* send("Hi")).replayed).toBe(true);
+    expect(reads).toBe(2);
+  }).pipe(Effect.provide(layerIntakeTest)),
+);
 const layerFailingDispatchHandler =
   (captured: OrchestrationV2ServerCommand[]) => (command: OrchestrationV2ServerCommand) => {
     captured.push(command);
@@ -215,7 +274,7 @@ it.effect("a queued /logout edit without provider management must keep an attach
           commandId: CommandId.make(`edit-${run}-${managesProviders}`),
           threadId,
           runId: RunId.make(run),
-          text: " /LOGOUT ",
+          text: run === "missing" ? "[Message](t3-context://v1/message/card)" : " /LOGOUT ",
         },
         { managesProviders },
       ).pipe(
@@ -240,6 +299,7 @@ it.effect("a queued /logout edit without provider management must keep an attach
         Effect.flip,
       );
 
+    expect((yield* edit("missing", true))._tag).toBe("MessagePreviewError");
     expect((yield* edit("bare", false))._tag).toBe("EnvironmentAuthorizationError");
     expect((yield* edit("started", false))._tag).toBe("EnvironmentAuthorizationError");
     expect(captured).toEqual([]);

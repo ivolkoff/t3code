@@ -63,6 +63,7 @@ export type DetailRoutes = AddProjectRoutes & {
   NewChatProject: undefined;
   NewChatEnvironment: undefined;
   Thread: {
+    readonly itemId?: import("@t3tools/contracts").TurnItemId;
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;
     readonly title: string;
@@ -256,6 +257,7 @@ export type DetailRoutes = AddProjectRoutes & {
   /** apps/mobile's composer `/usage`: the limits behind the thread's current provider. */
   /** A linked environment's thread, read-only through `viaEnvironmentId`'s link. */
   LinkedThread: {
+    readonly itemId?: import("@t3tools/contracts").TurnItemId;
     readonly viaEnvironmentId: EnvironmentId;
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;

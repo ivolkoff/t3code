@@ -2,7 +2,7 @@ import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-mes
 import {
   EnvironmentContextRecord,
   type OrchestrationMessageContext,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
 } from "@t3tools/contracts";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
@@ -20,7 +20,7 @@ const REVIEW_COMMENT_BLOCK_PATTERN = /<review_comment\b[^>]*>[\s\S]*?<\/review_c
 const TRAILING_LEGACY_CONTEXT =
   /\n*<(terminal_context|element_context|preview_annotation)>\n([\s\S]*?)\n<\/\1>\s*$/;
 
-const isThreadContextRecord = Schema.is(ThreadContextRecord);
+const isThreadContextRecord = Schema.is(ThreadOrMessageContext);
 const isEnvironmentContextRecord = Schema.is(EnvironmentContextRecord);
 
 type ComposerPromptHistoryMessage = Parameters<typeof resolveUserMessagePresentation>[0] & {
@@ -30,7 +30,7 @@ type ComposerPromptHistoryMessage = Parameters<typeof resolveUserMessagePresenta
 
 /** Thread and machine mentions; the draft holds these records, so recall can restore their chips. */
 export interface ComposerPromptHistoryMentions {
-  readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
+  readonly threadContexts: ReadonlyArray<ThreadOrMessageContext>;
   readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
 }
 

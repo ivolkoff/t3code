@@ -1,6 +1,7 @@
 import {
   collectComposerContextReferences,
   toKindScopedComposerContextId,
+  messageContextRecord,
 } from "@t3tools/shared/composerContextReferences";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -16,6 +17,7 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   RuntimeRequestId,
   ThreadId,
+  TurnItemId,
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -244,6 +246,19 @@ it.each([
   let pastedPrompt = "";
   let pastedContextId: string | undefined;
   await act(async () => {
+    if (isQuestion) {
+      const card = messageContextRecord(
+        {
+          environmentId: sourceEnvironmentId,
+          threadId: ThreadId.make("a"),
+          itemId: TurnItemId.make("1"),
+        },
+        "https://app.t3.codes/threads/env/a?item=1",
+      );
+      expect(importer.importContextRecords([card], sourceEnvironmentId).has(card.contextId)).toBe(
+        false,
+      );
+    }
     const remapped = importer.importContextRecords(
       annotated ? [attachment, annotation] : [attachment],
       sourceEnvironmentId,

@@ -7,13 +7,14 @@ import {
 } from "@t3tools/client-runtime/linked-thread";
 import {
   buildThreadFeed,
+  messageEntryId,
   createThreadFeedCache,
   type ThreadFeedEntry,
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-i18n";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -125,6 +126,7 @@ export function LinkedThreadScreen(props?: { readonly inspector?: LinkedThreadIn
   const params = inspector ?? routeParams;
   const [target] = useState<LinkedThreadTarget>(() => ({
     viaEnvironmentId: EnvironmentId.make(params.viaEnvironmentId),
+    ...(routeParams.itemId ? { itemId: routeParams.itemId } : {}),
     environmentId: EnvironmentId.make(params.environmentId),
     threadId: ThreadId.make(params.threadId),
     label: params.label,
@@ -156,6 +158,26 @@ export function LinkedThreadScreen(props?: { readonly inspector?: LinkedThreadIn
           nodes: projection.nodes,
           cache: feedCache,
         });
+  const linkedEntry = target.itemId ? messageEntryId(feed, target.itemId) : null;
+  const jump = useRef({ pages: 0, cursor: "", done: false });
+  useEffect(() => {
+    const cursor = view?.thread.historyCursor;
+    if (
+      !view ||
+      !cursor ||
+      !target.itemId ||
+      linkedEntry ||
+      view.history.loading ||
+      view.history.failed ||
+      jump.current.done ||
+      jump.current.pages >= 20 ||
+      jump.current.cursor === cursor
+    )
+      return;
+    jump.current.pages++;
+    jump.current.cursor = cursor;
+    view.loadEarlier();
+  }, [view, target.itemId, linkedEntry]);
   const working = projection !== null && isLinkedThreadWorking(projection);
   const showHistoryError =
     view !== null && view.thread.historyCursor !== null && view.history.failed;
@@ -192,7 +214,13 @@ export function LinkedThreadScreen(props?: { readonly inspector?: LinkedThreadIn
           }}
         />
       )}
-      <ScrollPage gap={12} paddingTop={12} paddingBottom={12} paddingHorizontal={20}>
+      <ScrollPage
+        anchorKey={linkedEntry}
+        gap={12}
+        paddingTop={12}
+        paddingBottom={12}
+        paddingHorizontal={20}
+      >
         {view === null || projection === null ? (
           failure === null ? (
             <View

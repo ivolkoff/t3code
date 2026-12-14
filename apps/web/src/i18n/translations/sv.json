@@ -1,4 +1,10 @@
 {
+  "6d9e35f578d63286": "Användare",
+  "b8e1f509dbb5e05b": "Meddelandelänk",
+  "6bc16c2986fda4d3": "Länken har kopierats",
+  "6193d7c1fc20a50a": "Det gick inte att kopiera länken",
+  "dd5281883ae7a7ff": "Kopiera länk till meddelandet",
+  "f61f4ec8f38ef5c8": "Förhandsvisningen är inte tillgänglig. Försök igen eller ta bort länken.",
   "58340a699c9ec941": "Sidochatt",
   "ee478f4526b4ca8f": "Tråd",
   "e059497cb4d3306a": ["Tråd på ", ["machine"]],

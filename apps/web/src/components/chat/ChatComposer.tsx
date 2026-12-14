@@ -1,3 +1,4 @@
+import { DraftMessagePreview } from "../MessageLinkChip";
 import { copySnapshot } from "./copySnapshot";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
@@ -41,7 +42,7 @@ import type {
   ModelSelection,
   ProjectId,
   PreviewAnnotationPayload,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
   EnvironmentContextRecord,
   ResolvedKeybindingsConfig,
   RuntimeMode,
@@ -439,7 +440,7 @@ export interface ChatComposerHandle {
     terminalContexts: TerminalContextDraft[];
     previewAnnotations: PreviewAnnotationPayload[];
     reviewComments: ReviewCommentContext[];
-    threadContexts: ThreadContextRecord[];
+    threadContexts: ThreadOrMessageContext[];
     environmentContexts: EnvironmentContextRecord[];
     selectedPromptEffort: string | null;
     selectedModelSelection: ModelSelection;
@@ -4760,6 +4761,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 {/* The draft keeps its place and height under the level row; only its text hides.
                     Opacity, not visibility: a hidden editor hands a thread switch's focus to Attach. */}
                 <div className={cn(dictationCoversDraft && "opacity-0")}>
+                  {composerThreadContexts.map((record) =>
+                    record.kind === "message" && !record.preview ? (
+                      <DraftMessagePreview
+                        key={record.contextId}
+                        environmentId={environmentId}
+                        record={record}
+                        target={attachmentDraftTarget}
+                      />
+                    ) : null,
+                  )}
                   <ComposerContextActionsContext value={composerContextActions}>
                     <ComposerPromptEditor
                       draftKey={composerDraftTargetKey}

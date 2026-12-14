@@ -12,6 +12,8 @@ vi.mock("../platform/native.ts", () => ({
 vi.mock("./registry.ts", () => ({ appAtomRegistry: AtomRegistry.make() }));
 
 const {
+  pastedMessageLinks,
+  restoreMessageSelection,
   addComposerDraftRecord,
   clearComposerDraft,
   composerDraftContext,
@@ -20,6 +22,23 @@ const {
   setComposerDraftText,
 } = await import("./composerDrafts.ts");
 
+it("short pasted link becomes one chip without modifying existing text", () => {
+  const url = "https://app.t3.codes/threads/env/a?item=1";
+  const result = pastedMessageLinks("a b", `a ${url}b`, 2 + url.length);
+  expect(composerDraftContext("editing", result!.text + " note", result!.records)).toEqual(
+    result!.records,
+  );
+  expect(composerDraftContext("editing", "note", result!.records)).toEqual([]);
+  expect(result?.records).toHaveLength(1);
+  expect(
+    restoreMessageSelection(result!.text, result!.records, {
+      start: 1,
+      end: result!.text.length - 1,
+    }),
+  ).toEqual({ start: 1, end: 2 + url.length });
+  expect(result?.text).toMatch(/^a \[Message\].*\)b$/);
+  expect(pastedMessageLinks(url.slice(0, -1), url, url.length)).toBeNull();
+});
 const ref = { environmentId: EnvironmentId.make("env"), threadId: ThreadId.make("thread") };
 
 it("sends the renamed thread's record for a chip written before the rename", () => {

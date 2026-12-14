@@ -1,3 +1,4 @@
+import { MessageLinkChip } from "./MessageLinkChip";
 import ChatMarkdown from "./ChatMarkdown";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
@@ -13,7 +14,7 @@ import type {
   EnvironmentContextRecord,
   EnvironmentId,
   PreviewAnnotationPayload,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
 } from "@t3tools/contracts";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -95,7 +96,7 @@ export type ComposerDraftContextRecord =
       upload?: AttachmentUploadState | undefined;
       contextId?: ComposerContextId | undefined;
     }
-  | { kind: "thread"; record: ThreadContextRecord }
+  | { kind: "thread"; record: ThreadOrMessageContext }
   | { kind: "environment"; record: EnvironmentContextRecord };
 
 export {
@@ -120,7 +121,7 @@ export function composerContextRecordsFromDraft(input: {
   terminalContexts: ReadonlyArray<TerminalContextDraft>;
   reviewComments?: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations?: ReadonlyArray<PreviewAnnotationPayload>;
-  threadContexts?: ReadonlyArray<ThreadContextRecord>;
+  threadContexts?: ReadonlyArray<ThreadOrMessageContext>;
   environmentContexts?: ReadonlyArray<EnvironmentContextRecord>;
   images?: ReadonlyArray<ComposerImageAttachment>;
   files?: ReadonlyArray<ComposerFileAttachment>;
@@ -530,9 +531,11 @@ function ComposerPreviewAnnotationDetails({
   );
 }
 
-function ComposerThreadContextChip(props: { record: ThreadContextRecord }) {
+function ComposerThreadContextChip(props: { record: ThreadOrMessageContext }) {
   const { environmentId } = use(ComposerContextActionsContext);
   const linkedEnvironments = useLinkedEnvironments(environmentId);
+  if (props.record.kind === "message")
+    return <MessageLinkChip via={environmentId} record={props.record} />;
   return (
     <ThreadContextChip
       record={props.record}
@@ -570,6 +573,7 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
     "terminal",
     "review-comment",
     "preview-annotation",
+    "message",
     "thread",
     "environment",
   ],
@@ -644,6 +648,16 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
             screenshot={entry.screenshot}
             detailsMode={definition.capabilities.details}
           />
+        ) : (
+          <UnresolvedContextChip label={context.label} />
+        ),
+    },
+    {
+      kind: "message",
+      canRender: (entry) => entry.kind === "thread" && entry.record.kind === "message",
+      render: (entry, context) =>
+        entry.kind === "thread" ? (
+          <ComposerThreadContextChip record={entry.record} />
         ) : (
           <UnresolvedContextChip label={context.label} />
         ),

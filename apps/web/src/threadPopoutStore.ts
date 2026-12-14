@@ -40,7 +40,7 @@ export const useThreadPopoutStore = create<{
 }>(() => ({ popouts: [], citations: {}, workingKey: null }));
 
 export interface ThreadPopoutCitation {
-  readonly citation: AssistantCitation;
+  readonly citation: AssistantCitation | import("@t3tools/contracts").MessageRef;
   /** Changes on every click, so the same quote can be revealed again. */
   readonly activation: string;
 }

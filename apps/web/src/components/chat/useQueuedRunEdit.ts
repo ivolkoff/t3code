@@ -1,6 +1,8 @@
+import { messageSendState } from "@t3tools/client-runtime/thread-reference";
 import { msg } from "gt-react";
 import { trimMessageText } from "@t3tools/shared/model";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import * as Cause from "effect/Cause";
+import { messageReferenceError, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -23,7 +25,7 @@ import {
   type PreviewAnnotationPayload,
   type RunId,
   type ScopedThreadRef,
-  type ThreadContextRecord,
+  type ThreadOrMessageContext,
   type ThreadId,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -112,13 +114,13 @@ interface QueuedRunEditContent {
   readonly terminalContexts: ReadonlyArray<TerminalContextDraft>;
   readonly reviewComments: ReadonlyArray<ReviewCommentContext>;
   readonly previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
-  readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
+  readonly threadContexts: ReadonlyArray<ThreadOrMessageContext>;
   readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
   readonly replyTo?: ResponseContextRecord | null;
 }
 
 const isDraftOwnedRecord = (record: ComposerContextRecord) =>
-  record.kind === "thread" || record.kind === "environment";
+  record.kind === "message" || record.kind === "thread" || record.kind === "environment";
 
 async function submitQueuedRunEdit(input: {
   readonly environmentId: EnvironmentId;
@@ -131,6 +133,13 @@ async function submitQueuedRunEdit(input: {
 }): Promise<string | null> {
   const { environmentId, draftTarget, editing, content } = input;
   const editText = trimMessageText(content.prompt);
+  if (
+    messageSendState(
+      appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.messageReferences,
+      content.threadContexts,
+    ) !== "ready"
+  )
+    return m(msg("Message preview unavailable. Retry or remove the link."));
   const newAttachments = [...content.images, ...content.files];
   const uploadFiles = async (files: ReadonlyArray<ComposerFileAttachment>) => {
     const validateFiles = () => {
@@ -211,6 +220,16 @@ async function submitQueuedRunEdit(input: {
         },
       },
     });
+    if (
+      result._tag === "Failure" &&
+      content.threadContexts.some((record) => record.kind === "message") &&
+      !input.draftChanged() &&
+      messageReferenceError(Cause.squash(result.cause))
+    ) {
+      const store = useComposerDraftStore.getState();
+      for (const record of store.getComposerDraft(draftTarget)?.threadContexts ?? [])
+        if (record.kind === "message") store.setMessagePreview(draftTarget, record, undefined);
+    }
     return result._tag === "Failure" ? m(msg("Could not save the edited queued message.")) : null;
   } catch (error) {
     return thrownErrorMessage(error, m) ?? m(msg("Could not save the edited queued message."));
@@ -343,7 +362,10 @@ export function useQueuedRunEdit(input: {
       store.setModelSelection(target, run.modelSelection, { explicit: true, replaceOptions: true });
     store.setThreadContexts(
       target,
-      records.filter((record): record is ThreadContextRecord => record.kind === "thread"),
+      records.filter(
+        (record): record is ThreadOrMessageContext =>
+          record.kind === "message" || record.kind === "thread",
+      ),
     );
     store.setEnvironmentContexts(
       target,

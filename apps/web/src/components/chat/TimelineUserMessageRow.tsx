@@ -89,15 +89,11 @@ import type { ChatMarkdownContextReference } from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
-import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
+
 import { WorkflowOpeningBlock } from "./WorkflowOpeningBlock";
 import { useTallEnoughToFold } from "./useTallEnoughToFold";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
-import {
-  MESSAGE_HEADING_LEVEL,
-  MessageAuthorHeading,
-  TimelineRowTimestamp,
-} from "./TimelineRowParts";
+import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading, MessageTimestamp } from "./TimelineRowParts";
 import { UserMessageContextReferenceChip } from "./UserMessageContextChips";
 import {
   resolvePreviewAnnotationImage,
@@ -419,7 +415,12 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
   const revertTurnCount = row.revertTurnCount;
   const promptLink = promptLinkFor(text);
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
-  const bodyMounted = expanded || ctx.findActive;
+  const bodyMounted =
+    expanded ||
+    ctx.findActive ||
+    (ctx.citationRequest &&
+      "itemId" in ctx.citationRequest.citation &&
+      ctx.citationRequest.citation.itemId === row.projectedItem?.sourceItemId);
 
   return (
     <div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">
@@ -450,6 +451,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
         {bodyMounted ? (
           // `beforematch` does not bubble, so the reveal listener sits on the hidden fold itself.
           <div
+            data-message-fold="true"
             ref={revealRef}
             hidden={!expanded}
             className={cn("px-3 pb-3", !ctx.findActive && "max-h-96 overflow-auto")}
@@ -472,10 +474,15 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
                 <T>Open automation</T>
               </Link>
             ) : null}
-            <TimelineRowTimestamp
+            <MessageTimestamp
+              threadRef={ctx.threadRef}
+              itemId={
+                row.projectedItem?.item.status === "pending"
+                  ? undefined
+                  : row.projectedItem?.sourceItemId
+              }
               createdAt={row.message.createdAt}
               timestampFormat={ctx.timestampFormat}
-              alwaysVisible
             />
             <div className="flex items-center gap-0.5">
               {typeof revertTurnCount === "number" && (
@@ -987,18 +994,14 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           <T>Open thread</T>
         </InlineButton>
       ) : null}
-      <SharedTooltipTrigger
-        render={<p className="text-muted-foreground text-xs tabular-nums" />}
-        label={formatChatTimestampTooltip(row.message.createdAt, ctx.timestampFormat, m)}
-      >
-        {formatDayAwareTimestamp(
-          row.message.createdAt,
-          ctx.timestampFormat,
-          undefined,
-          undefined,
-          m,
-        )}
-      </SharedTooltipTrigger>
+      <MessageTimestamp
+        threadRef={ctx.threadRef}
+        itemId={
+          row.projectedItem?.item.status === "pending" ? undefined : row.projectedItem?.sourceItemId
+        }
+        createdAt={row.message.createdAt}
+        timestampFormat={ctx.timestampFormat}
+      />
       <div className={cn("flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}>
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
@@ -1115,8 +1118,14 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           />
         ) : null}
         {/* Find reads the DOM, so a folded message stays mounted but hidden while find is open. */}
-        {!folded || expanded || ctx.findActive ? (
+        {!folded ||
+        expanded ||
+        ctx.findActive ||
+        (ctx.citationRequest &&
+          "itemId" in ctx.citationRequest.citation &&
+          ctx.citationRequest.citation.itemId === row.projectedItem?.sourceItemId) ? (
           <div
+            data-message-fold={folded ? "true" : undefined}
             ref={folded ? revealFoldRef : undefined}
             hidden={folded && !expanded}
             dir={markdownProseDirection(resolvedContext.text)}
@@ -1367,6 +1376,7 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
     <div>
       {hasVisibleBody ? (
         <div
+          data-message-fold="true"
           ref={revealRef}
           className={cn("relative", isCollapsed && "max-h-44 overflow-hidden")}
           data-user-message-body="true"

@@ -72,7 +72,7 @@ export function useOpenLinkedThreadRead() {
         ...(params.title === undefined ? {} : { title: params.title }),
       },
     };
-    if (openInInspector) {
+    if (openInInspector && !params.itemId) {
       openInInspector(target);
       return;
     }
@@ -81,7 +81,7 @@ export function useOpenLinkedThreadRead() {
       (route.name === "Thread" && route.params?.environmentId && route.params.threadId
         ? { environmentId: route.params.environmentId, threadId: route.params.threadId }
         : null);
-    if (source !== null && openInspector(source, target)) return;
+    if (!params.itemId && source !== null && openInspector(source, target)) return;
     navigation.dispatch(
       options?.replace
         ? StackActions.replace("LinkedThread", params)

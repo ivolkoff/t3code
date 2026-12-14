@@ -40,7 +40,7 @@ type HistoryPageResult = Effect.Success<
   ReturnType<typeof threadEnvironment.loadEarlierHistory.run>
 >;
 
-const MAX_CITATION_PAGES = 20;
+export const MAX_CITATION_PAGES = 20;
 const HISTORY_COMMAND_LABEL = "load cited thread history";
 const HISTORY_LOAD_ERROR = "Could not load history.";
 
@@ -102,10 +102,21 @@ export async function loadCitedHistory(input: {
 export function resolveCitationPhase(input: {
   readonly history: CitedHistory;
   readonly messageId: string;
+  readonly byItem?: boolean;
   readonly entries: ReadonlyArray<TimelineEntry>;
   readonly rows: ReadonlyArray<MessagesTimelineRow>;
 }): CitationPhase {
   if (input.history._tag === "failed") return { _tag: "failed" };
+  if (input.byItem) {
+    const matches = (e: TimelineEntry | MessagesTimelineRow) =>
+      e.kind === "message"
+        ? e.projectedItem?.sourceItemId === input.messageId
+        : e.kind === "sent-message" && e.sourceItemId === input.messageId;
+    const row = input.rows.find(matches);
+    if (row) return { _tag: "ready", rowId: row.id };
+    if (input.entries.some(matches)) return { _tag: "expanding" };
+    return { _tag: input.history._tag === "found" ? "failed" : "loading" };
+  }
   const source = input.entries.find(
     (entry) =>
       (entry.kind === "message" && entry.message.id === input.messageId) ||
@@ -140,6 +151,7 @@ export function citedThreadSnapshot(input: {
   readonly status: ThreadDetail<"statusAtom">;
   readonly error: ThreadDetail<"errorAtom">;
   readonly messageId: string;
+  readonly byItem?: boolean;
 }): CitedThreadSnapshot | null {
   if (input.history.loading) return null;
   if (input.thread === null) {
@@ -150,22 +162,32 @@ export function citedThreadSnapshot(input: {
       : { message: null, hasMoreHistory: false, deferredTurnFolds: 0, loadFailed: true };
   }
   // Older pages merge into the visible turn items, not the message list.
-  const item = input.thread.projection.visibleTurnItems.find(
-    ({ item }) =>
-      (item.type === "proposed_plan" && item.id === input.messageId) ||
-      ((item.type === "assistant_message" || item.type === "user_message") &&
-        item.messageId === input.messageId) ||
-      (item.type === "dynamic_tool" &&
-        item.id === input.messageId &&
-        item.status === "completed" &&
-        sentMessageFromToolItem(item) !== undefined) ||
-      (item.type === "proposed_plan" && item.id === input.messageId),
+  const item = input.thread.projection.visibleTurnItems.find(({ item, sourceItemId }) =>
+    input.byItem
+      ? sourceItemId === input.messageId &&
+        (item.type === "user_message" ||
+          item.type === "assistant_message" ||
+          (item.type === "dynamic_tool" &&
+            item.status === "completed" &&
+            sentMessageFromToolItem(item) !== undefined))
+      : (item.type === "proposed_plan" && item.id === input.messageId) ||
+        ((item.type === "assistant_message" || item.type === "user_message") &&
+          item.messageId === input.messageId) ||
+        (item.type === "dynamic_tool" &&
+          item.id === input.messageId &&
+          item.status === "completed" &&
+          sentMessageFromToolItem(item) !== undefined),
   )?.item;
   const deferredTurnFolds = input.thread.projection.visibleTurnItems.filter(
     (row) => row.item.deferredWork?.deferredTurn === true,
   ).length;
   return {
-    message: item === undefined ? null : item.type === "user_message" ? "other" : "assistant",
+    message:
+      item === undefined
+        ? null
+        : item.type === "user_message" && !input.byItem
+          ? "other"
+          : "assistant",
     // A message the thread lacks can also sit in a gap a jump left or inside a deferred turn fold.
     hasMoreHistory:
       input.history.hasMoreHistory ||
@@ -179,7 +201,8 @@ interface CitedHistoryKey {
   readonly key: string;
   readonly environmentId: AssistantCitationRequest["citation"]["environmentId"];
   readonly threadId: AssistantCitationRequest["citation"]["threadId"];
-  readonly messageId: AssistantCitationRequest["citation"]["messageId"];
+  readonly messageId: string;
+  readonly byItem: boolean;
 }
 
 function waitForSettledThread(
@@ -214,7 +237,7 @@ function waitForSettledThread(
  * Plain-object keys compare structurally, so one activation is one procedure.
  */
 const citedHistoryAtom = Atom.family(
-  ({ key, environmentId, threadId, messageId }: CitedHistoryKey) => {
+  ({ key, environmentId, threadId, messageId, byItem }: CitedHistoryKey) => {
     const ref = { environmentId, threadId };
     const threadAtom = environmentThreadDetails.quietThreadAtom(ref);
     const historyAtom = environmentThreadDetails.historyAtom(ref);
@@ -227,6 +250,7 @@ const citedHistoryAtom = Atom.family(
         status: get(statusAtom),
         error: get(errorAtom),
         messageId,
+        byItem,
       }),
     );
     return Atom.make((get): CitedHistory => {
@@ -272,7 +296,9 @@ export function useCitedHistory(request: AssistantCitationRequest | null): Cited
           key: request.key,
           environmentId: request.citation.environmentId,
           threadId: request.citation.threadId,
-          messageId: request.citation.messageId,
+          messageId:
+            "itemId" in request.citation ? request.citation.itemId : request.citation.messageId,
+          byItem: "itemId" in request.citation,
         }),
   );
 }

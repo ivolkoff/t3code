@@ -27,6 +27,16 @@ const importAll =
   };
 
 describe("importPastedComposerText", () => {
+  it("preserves source and comment for two messages", () => {
+    const input = clipboard({
+      "text/plain":
+        "https://app.t3.codes/threads/env/a?item=1 https://app.t3.codes/threads/env/a?item=2 comment",
+    });
+    expect(input.context?.source.environmentId).toBe("env");
+    expect(
+      importPastedComposerText(input, importAll([])).split("t3-context://v1/message/"),
+    ).toHaveLength(3);
+  });
   it("pastes a copied thread link back as the chip it was copied from", () => {
     const target = threadChipCopyTarget(thread, "Fix the login flow");
     const imported: Array<ComposerContextClipboardFragment> = [];

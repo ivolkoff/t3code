@@ -3,12 +3,44 @@ import type {
   ScopedThreadRef,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
-import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+import type { ComposerContextRecord } from "@t3tools/contracts";
+import {
+  threadContextRecord,
+  replaceComposerContextReferences,
+} from "@t3tools/shared/composerContextReferences";
 import { hostedThreadLink } from "@t3tools/shared/threadLinks";
 
 import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
 import { mFallback, msg } from "gt-i18n";
+import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
 import type { M } from "gt-i18n";
+
+export function messagePreviewLabel(
+  preview: import("@t3tools/contracts").MessagePreview,
+  resolve: M = mFallback,
+) {
+  const time = formatMessageTimestamp(preview.timestamp);
+  const author = preview.author === "User" ? resolve(msg("User")) : resolve(msg("Agent"));
+  return `${preview.title} · ${author} · ${time} · ${preview.attachmentOnly ? resolve(msg("Attachment")) : preview.opening}`;
+}
+export function messageSendState(
+  supported: boolean | undefined,
+  records: readonly ComposerContextRecord[],
+) {
+  for (const record of records) {
+    if (record.kind !== "message") continue;
+    if (!supported) return "restore";
+    if (!("preview" in record) || !record.preview) return "pending";
+  }
+  return "ready";
+}
+
+export function restoreMessageLinks(text: string, records: readonly ComposerContextRecord[]) {
+  return replaceComposerContextReferences(text, (ref) => {
+    const record = records.find((r) => r.kind === "message" && r.contextId === ref.contextId);
+    return record && "href" in record ? record.href : ref.source;
+  });
+}
 
 export interface ThreadReferenceCopyTarget {
   readonly kind: "pull-request" | "thread";

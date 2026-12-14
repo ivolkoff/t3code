@@ -604,6 +604,35 @@ describe("composerDraftStore thread contexts", () => {
 
   beforeEach(resetComposerDraftStore);
 
+  it("keeps typing during preview and ignores late replies after deletion", async () => {
+    const { threadLinkContextReferences } =
+      await import("@t3tools/shared/composerContextReferences");
+    const store = useComposerDraftStore.getState();
+    const { records, text } = threadLinkContextReferences(
+      "https://app.t3.codes/threads/env/a?item=1 https://app.t3.codes/threads/env/a?item=2",
+      [],
+      () => undefined,
+    );
+    store.addThreadContexts(threadRef, records);
+    expect(store.getComposerDraft(threadRef)?.prompt.trim()).toEqual(text);
+    store.setPrompt(threadRef, text + " comment");
+    const preview = {
+      title: "A",
+      author: "User",
+      timestamp: "2026-01-01T00:00:00Z",
+      opening: "hello",
+      attachmentOnly: false,
+    };
+    const [first, second] = records;
+    if (first?.kind !== "message" || second?.kind !== "message")
+      throw new Error("Missing messages");
+    store.setMessagePreview(threadRef, second, preview);
+    store.setThreadContexts(threadRef, [store.getComposerDraft(threadRef)!.threadContexts[1]!]);
+    store.setMessagePreview(threadRef, first, preview);
+    expect(store.getComposerDraft(threadRef)?.threadContexts).toEqual([{ ...second, preview }]);
+    expect(store.getComposerDraft(threadRef)?.prompt).toMatch(/ comment$/);
+  });
+
   it("attaches once per thread, appends one chip, and survives persistence", () => {
     const store = useComposerDraftStore.getState();
     store.setPrompt(threadRef, "Compare with");

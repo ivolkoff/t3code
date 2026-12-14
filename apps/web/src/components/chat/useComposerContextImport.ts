@@ -444,7 +444,8 @@ export function useComposerContextImport(input: {
       if (
         existingRecord &&
         isSameComposerContextPayload(existingRecord, record) &&
-        record.kind !== "thread"
+        record.kind !== "thread" &&
+        record.kind !== "message"
       ) {
         if (record.kind === "preview-annotation" && record.screenshotContextId) {
           skippedDependentAttachmentIds.add(record.screenshotContextId);
@@ -494,6 +495,21 @@ export function useComposerContextImport(input: {
           rewritten.set(record.contextId, previewAnnotationContextId(annotation.id));
           break;
         }
+        case "message": {
+          if (questionAttachmentTarget !== null) break;
+          const threads = getComposerDraft(threadDraftTarget)?.threadContexts ?? [];
+          const held = threads.find((r) => r.kind === "message" && r.href === record.href);
+          const imported = held ?? {
+            ...record,
+            preview: undefined,
+            contextId: threads.some((r) => r.contextId === record.contextId)
+              ? toKindScopedComposerContextId("message", randomUUID())
+              : record.contextId,
+          };
+          addComposerDraftThreadContexts(threadDraftTarget, [imported], { appendReference: false });
+          rewritten.set(record.contextId, imported.contextId);
+          break;
+        }
         case "thread": {
           // The agent reads threads on its own server and the machines it links to; a pasted
           // thread from any other machine is dropped.
@@ -506,7 +522,9 @@ export function useComposerContextImport(input: {
           const threads = getComposerDraft(threadDraftTarget)?.threadContexts ?? [];
           const attached = threads.find(
             (thread) =>
-              thread.environmentId === record.environmentId && thread.threadId === record.threadId,
+              thread.kind === "thread" &&
+              thread.environmentId === record.environmentId &&
+              thread.threadId === record.threadId,
           );
           const imported =
             attached ??

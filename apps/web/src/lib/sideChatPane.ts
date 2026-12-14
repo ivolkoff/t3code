@@ -122,5 +122,6 @@ export function openLinkedThreadRead(input: {
   void input.navigate({
     to: "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId",
     params: linkedThreadRouteParams(target),
+    ...(target.itemId ? { search: { item: target.itemId } } : {}),
   });
 }

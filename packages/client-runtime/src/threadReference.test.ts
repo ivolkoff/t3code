@@ -6,7 +6,20 @@ import {
 import { threadLinkContextReferences } from "@t3tools/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveThreadReferenceCopyTarget } from "./threadReference.ts";
+import {
+  resolveThreadReferenceCopyTarget,
+  messageSendState,
+  restoreMessageLinks,
+} from "./threadReference.ts";
+
+it("restores exact links on downgrade and waits for previews", () => {
+  const original =
+    "https://app.t3.codes/threads/env/a?item=1 https://app.t3.codes/threads/env/a?item=2 comment";
+  const { text, records } = threadLinkContextReferences(original, [], () => undefined);
+  expect(messageSendState(undefined, records)).toBe("restore");
+  expect(messageSendState(true, records)).toBe("pending");
+  expect(restoreMessageLinks(text, records)).toBe(original);
+});
 
 const thread = {
   threadRef: { environmentId: EnvironmentId.make("env-1"), threadId: ThreadId.make("thread-1") },

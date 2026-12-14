@@ -1,4 +1,10 @@
 {
+  "6d9e35f578d63286": "Usuario",
+  "b8e1f509dbb5e05b": "Enlace al mensaje",
+  "6bc16c2986fda4d3": "Enlace copiado",
+  "6193d7c1fc20a50a": "No se pudo copiar el enlace",
+  "dd5281883ae7a7ff": "Copiar enlace al mensaje",
+  "f61f4ec8f38ef5c8": "Vista previa no disponible. Vuelve a intentarlo o elimina el enlace.",
   "58340a699c9ec941": "Chat lateral",
   "ee478f4526b4ca8f": "Hilo",
   "e059497cb4d3306a": ["Hilo en ", ["machine"]],

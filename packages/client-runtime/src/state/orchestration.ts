@@ -84,6 +84,12 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
     });
   };
   return {
+    messagePreview: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:message-preview",
+      tag: ORCHESTRATION_V2_WS_METHODS.getMessagePreview,
+      staleTimeMs: 0,
+      idleTtlMs: 0,
+    }),
     threadTitles: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:thread-titles",
       tag: ORCHESTRATION_V2_WS_METHODS.getThreadTitles,

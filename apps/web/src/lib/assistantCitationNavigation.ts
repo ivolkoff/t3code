@@ -1,3 +1,5 @@
+import { hostedMessageLink, parseThreadLinkHref } from "@t3tools/shared/threadLinks";
+import type { MessageRef } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { pipe } from "effect/Function";
 import type {
@@ -36,18 +38,37 @@ declare module "@tanstack/react-router" {
   }
 }
 
+type TimelineTarget = AssistantCitation | MessageRef;
+const MESSAGE_HASH_PREFIX = "message-link=";
 const CITATION_HASH_PREFIX = "assistant-citation=";
 const MAX_CITATION_HASH_LENGTH =
   CITATION_HASH_PREFIX.length + Math.ceil(MAX_CITATION_HREF_LENGTH / 3) * 4;
 
 /** Base64url keeps router hash normalization from decoding quote whitespace or source IDs. */
-function assistantCitationHash(citation: AssistantCitation) {
+function assistantCitationHash(citation: TimelineTarget) {
+  if ("itemId" in citation)
+    return MESSAGE_HASH_PREFIX + Base64Url.encode(hostedMessageLink(citation));
   return `${CITATION_HASH_PREFIX}${Base64Url.encode(formatAssistantCitationHref(citation))}`;
 }
 
 export function assistantCitationFromLocation(href: string) {
   const hashIndex = href.indexOf("#");
-  if (hashIndex === -1) return null;
+  if (hashIndex === -1 || href.startsWith(MESSAGE_HASH_PREFIX, hashIndex + 1)) {
+    try {
+      const address =
+        hashIndex === -1
+          ? `https://app.t3.codes/threads/${href.replace(/^\/(?:threads\/)?/, "")}`
+          : Result.getOrThrow(
+              Base64Url.decodeString(href.slice(hashIndex + 1 + MESSAGE_HASH_PREFIX.length)),
+            );
+      const ref = parseThreadLinkHref(address);
+      return ref?.itemId && ref.environmentId
+        ? { environmentId: ref.environmentId, threadId: ref.threadId, itemId: ref.itemId }
+        : null;
+    } catch {
+      return null;
+    }
+  }
   const hash = href.slice(hashIndex + 1);
   if (!hash.startsWith(CITATION_HASH_PREFIX) || hash.length > MAX_CITATION_HASH_LENGTH) return null;
   try {
@@ -64,7 +85,11 @@ export function assistantCitationFromLocation(href: string) {
 
 function hasAssistantCitationHash(href: string) {
   const hashIndex = href.indexOf("#");
-  return hashIndex !== -1 && href.startsWith(CITATION_HASH_PREFIX, hashIndex + 1);
+  return (
+    hashIndex !== -1 &&
+    (href.startsWith(CITATION_HASH_PREFIX, hashIndex + 1) ||
+      href.startsWith(MESSAGE_HASH_PREFIX, hashIndex + 1))
+  );
 }
 
 /**
@@ -74,11 +99,13 @@ function hasAssistantCitationHash(href: string) {
  * once more on each navigation.
  */
 export function selectAssistantCitationHref(location: ParsedLocation) {
-  return hasAssistantCitationHash(location.href) ? location.href : null;
+  return hasAssistantCitationHash(location.href) || location.href.includes("?item=")
+    ? location.href
+    : null;
 }
 
 export function selectAssistantCitationKey(location: ParsedLocation) {
-  if (!hasAssistantCitationHash(location.href)) return null;
+  if (!selectAssistantCitationHref(location)) return null;
   return location.state.assistantCitationActivation ?? location.state.__TSR_key ?? null;
 }
 
@@ -97,7 +124,7 @@ function sideChatParentId(sourceThread: SourceThread) {
  * Side chat quotes open on their parent thread, where the side chat is a tab. A parent in a
  * thread pop-out shows no such tab, so there the side chat's own page shows the quote.
  */
-export function assistantCitationRoute(citation: AssistantCitation, sourceThread: SourceThread) {
+export function assistantCitationRoute(citation: TimelineTarget, sourceThread: SourceThread) {
   const parentThreadId = sideChatParentId(sourceThread);
   const tabOnParent =
     parentThreadId !== null &&
@@ -114,10 +141,7 @@ export function assistantCitationRoute(citation: AssistantCitation, sourceThread
 }
 
 /** A fresh activation lets the same link reveal its source again after dismissal. */
-export function assistantCitationNavigation(
-  citation: AssistantCitation,
-  sourceThread: SourceThread,
-) {
+export function assistantCitationNavigation(citation: TimelineTarget, sourceThread: SourceThread) {
   return {
     ...assistantCitationRoute(citation, sourceThread),
     state: { assistantCitationActivation: randomUUID() },
@@ -131,7 +155,7 @@ export function assistantCitationNavigation(
  */
 export function openAssistantCitation(
   navigate: ReturnType<typeof useNavigate>,
-  citation: AssistantCitation,
+  citation: TimelineTarget,
   sourceThread: SourceThread,
 ) {
   const threadRef = scopeThreadRef(citation.environmentId, citation.threadId);
@@ -171,7 +195,7 @@ export function revealSideChatCitation(
   return router.navigate({
     to: "/$environmentId/$threadId",
     params: { environmentId: citation.environmentId, threadId: parentThreadId },
-    hash: true,
+    hash: "itemId" in citation ? assistantCitationHash(citation) : true,
     state: (state) => ({ ...state, assistantCitationActivation: activation }),
     replace: true,
     resetScroll: false,
@@ -180,7 +204,7 @@ export function revealSideChatCitation(
 
 export function useSideChatCitationReveal(
   routeThreadRef: ScopedThreadRef | null,
-  citation: AssistantCitation | null,
+  citation: TimelineTarget | null,
   activation: string,
 ) {
   const router = useRouter();

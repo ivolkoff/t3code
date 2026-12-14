@@ -384,6 +384,22 @@ export function ComposerContextSheet(props: {
             {record.kind === "mention" ? (
               <ContextField label={gt({ context: "file path" })`Path`} value={record.path} code />
             ) : null}
+            {record.kind === "message" ? (
+              <View className="gap-3">
+                <ContextField
+                  label={record.preview?.title ?? gt`Message link`}
+                  value={record.preview?.opening || record.label}
+                />
+                {props.onOpenThread ? (
+                  <Button
+                    label={gt`Open thread`}
+                    tone="secondary"
+                    onPress={() => props.onOpenThread?.(record.ref)}
+                    fullWidth
+                  />
+                ) : null}
+              </View>
+            ) : null}
             {record.kind === "thread" ? (
               <View className="gap-3">
                 <ContextField label={gt({ context: "noun" })`Thread`} value={record.title} />

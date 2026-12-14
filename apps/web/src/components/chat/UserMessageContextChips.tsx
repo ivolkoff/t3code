@@ -1,3 +1,4 @@
+import { MessageLinkChip } from "../MessageLinkChip";
 import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFileName";
 import { msg, T, useGT, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
@@ -366,6 +367,14 @@ function UnavailableUserMessageContextChip(props: UserMessageContextRenderContex
   );
 }
 
+function SentMessageLink({
+  record,
+}: {
+  record: import("@t3tools/contracts").MessageContextRecord;
+}) {
+  const ctx = use(TimelineRowCtx);
+  return <MessageLinkChip via={ctx.activeThreadEnvironmentId} record={record} />;
+}
 const userMessageContextPresentationRegistry = createContextPresentationRegistry<
   KnownComposerContextRecord,
   UserMessageContextRenderContext,
@@ -389,6 +398,16 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
       render: (record, context) =>
         record.kind === "skill" ? (
           <UserMessageSkillChip record={record} copyMarkdown={context.copyMarkdown} />
+        ) : (
+          <UnavailableUserMessageContextChip {...context} />
+        ),
+    },
+    {
+      kind: "message",
+      canRender: (r) => r.kind === "message",
+      render: (r, context) =>
+        r.kind === "message" ? (
+          <SentMessageLink record={r} />
         ) : (
           <UnavailableUserMessageContextChip {...context} />
         ),
