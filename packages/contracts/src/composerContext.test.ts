@@ -112,6 +112,20 @@ const knownRecords: Record<(typeof COMPOSER_CONTEXT_KINDS)[number], Record<strin
     threadId: "thread-1",
     title: "Fix login flow",
   },
+  message: {
+    ...base,
+    kind: "message",
+    label: "Message",
+    ref: { environmentId: "environment-1", threadId: "thread-1", itemId: "turn-item-1" },
+    href: "https://app.t3.codes/threads/environment-1/thread-1?item=turn-item-1",
+    preview: {
+      title: "Fix login flow",
+      author: "User",
+      timestamp: "2026-12-13T00:00:00Z",
+      opening: "Check the redirect.",
+      attachmentOnly: false,
+    },
+  },
   environment: {
     ...base,
     kind: "environment",
