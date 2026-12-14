@@ -356,6 +356,7 @@ import {
   RevertConfirmHost,
 } from "./chat/ChatOverlayHosts";
 import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
+import { readTimelinePosition } from "./chat/timelineScrollAnchoring";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type { MessagesTimelineHistoryControls } from "./chat/MessagesTimeline";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
@@ -781,7 +782,21 @@ export default function ChatView(props: ChatViewProps) {
   const citationActivation = poppedOut
     ? (popoutCitation?.activation ?? "")
     : (routeCitationKey ?? routeCitationHref ?? "");
+  const visitKey =
+    locationCitation &&
+    "itemId" in locationCitation &&
+    locationCitation.threadId === threadId &&
+    locationCitation.environmentId === environmentId
+      ? `${routeThreadKey}#${citationActivation}`
+      : null;
+  const [visit, setVisit] = useState(() => ({
+    key: visitKey,
+    restore: visitKey !== null && !!readTimelinePosition(visitKey),
+  }));
+  if (visit.key !== visitKey)
+    setVisit({ key: visitKey, restore: visitKey !== null && !!readTimelinePosition(visitKey) });
   const citationRequest = (
+    !visit.restore &&
     locationCitation &&
     locationCitation.environmentId === environmentId &&
     locationCitation.threadId === threadId
@@ -4185,7 +4200,7 @@ export default function ChatView(props: ChatViewProps) {
                     displayedThreadRef?.environmentId ?? activeThread.environmentId
                   }
                   routeThreadKey={displayedTimelineKey}
-                  displayThreadKey={displayedTimelineKey}
+                  displayThreadKey={visitKey ?? displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
                   // A fork would promote the side chat.

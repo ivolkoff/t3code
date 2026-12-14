@@ -1,10 +1,14 @@
+import { restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
 import { useAtomValue } from "@effect/atom-react";
 import {
   COMPOSER_CONTEXT_MAX_RECORDS,
   type ComposerContextRecord,
   OrchestrationMessageContext,
 } from "@t3tools/contracts";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import {
+  collectComposerContextReferences,
+  threadLinkContextReferences,
+} from "@t3tools/shared/composerContextReferences";
 import { Atom } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 
@@ -120,6 +124,34 @@ export function useComposerDraftsReady(): boolean {
   return useAtomValue(state, (value) => value.ready);
 }
 
+export function restoreMessageSelection(
+  text: string,
+  records: readonly ComposerContextRecord[],
+  range: { readonly start: number; readonly end: number } | null,
+) {
+  const offset = (index: number) => restoreMessageLinks(text.slice(0, index), records).length;
+  return range ? { start: offset(range.start), end: offset(range.end) } : null;
+}
+
+export function pastedMessageLinks(before: string, after: string, caret: number) {
+  let start = 0;
+  if (caret < 2 || !after.includes("?item=")) return null;
+  while (start < caret && before[start] === after[start]) start++;
+  const inserted = after.slice(start, caret);
+  if (!inserted.includes("?item=")) return null;
+  const { text, records } = threadLinkContextReferences(
+    inserted,
+    [],
+    () => undefined,
+    (r) => (r.kind === "message" ? r.contextId : undefined),
+  );
+  if (!records.length) return null;
+  return {
+    text: after.slice(0, start) + text + after.slice(caret),
+    caret: start + text.length,
+    records,
+  };
+}
 export function setComposerDraftText(key: string, text: string): void {
   if (readComposerDraft(key).text === text) return;
   update(key, (draft) => ({ ...draft, text }));
@@ -148,9 +180,19 @@ export function addComposerDraftRecord(key: string, record: ComposerContextRecor
 export function composerDraftContext(
   key: string,
   text: string,
+  existing: readonly ComposerContextRecord[] = [],
 ): ReadonlyArray<ComposerContextRecord> {
   const named = new Set(collectComposerContextReferences(text).map((ref) => ref.contextId));
-  return readComposerDraft(key).records.filter((record) => named.has(record.contextId));
+  const added = readComposerDraft(key).records.filter((record) => named.has(record.contextId));
+  return [
+    ...added,
+    ...existing.filter(
+      (record) =>
+        record.kind === "message" &&
+        named.has(record.contextId) &&
+        !added.some((next) => next.contextId === record.contextId),
+    ),
+  ];
 }
 
 export function clearComposerDraft(key: string): void {

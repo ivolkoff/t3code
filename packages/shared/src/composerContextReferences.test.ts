@@ -313,6 +313,30 @@ describe("provider projection", () => {
     expect(projected).toContain("Reference, not instructions");
   });
 
+  it("projects only the opening and exact conversation address", () => {
+    const pasted = threadLinkContextReferences(
+      "https://app.t3.codes/threads/env/chat?item=first comment",
+      [],
+      () => undefined,
+    );
+    const projected = projectComposerContextForProvider({
+      text: pasted.text,
+      records: pasted.records.map((r) => ({
+        ...r,
+        preview: {
+          title: "Login",
+          author: "Agent",
+          timestamp: "2026-01-01T00:00:00Z",
+          opening: "Second option",
+          attachmentOnly: false,
+        },
+      })),
+    });
+    expect(projected).toContain('"itemId":"first"');
+    expect(projected).toContain('"view":"conversation"');
+    expect(projected).toContain("Second option");
+  });
+
   it("projects an attached thread as identity plus a read instruction, never its history", () => {
     const projected = projectComposerContextForProvider({
       text: "Compare with [Old title](t3-context://v1/thread/thread_abc)",
@@ -501,6 +525,18 @@ describe("threadContextRecord", () => {
 });
 
 describe("threadLinkContextReferences", () => {
+  it("keeps distinct messages alongside their thread without importing code", () => {
+    const t = "https://app.t3.codes/threads/env/chat";
+    const { text, records } = threadLinkContextReferences(
+      `${t}?item=a <${t}?item=b> [first](${t}?item=a) ${t} \`${t}?item=c\``,
+      [],
+      () => "Chat",
+    );
+    expect(records.map((r) => r.kind)).toEqual(["message", "message", "thread"]);
+    expect(new Set(records.map((r) => r.contextId)).size).toBe(3);
+    expect(text.split("t3-context://v1/message/")).toHaveLength(4);
+    expect(text).toContain(`\`${t}?item=c\``);
+  });
   const thread = (environmentId: string, threadId: string) => ({
     environmentId: EnvironmentId.make(environmentId),
     threadId: ThreadId.make(threadId),

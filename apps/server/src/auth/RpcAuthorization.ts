@@ -58,6 +58,7 @@ export const RPC_REQUIRED_SCOPES = {
   [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]: AuthOrchestrationReadScope,
+  [ORCHESTRATION_V2_WS_METHODS.getMessagePreview]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getThreadProjection]: AuthOrchestrationReadScope,
@@ -370,7 +371,21 @@ const requiredScopesForRpcCall = (
     return requiredScopesForProjectMutation(decodeProjectMutation(payload));
   }
   const guarded = clientRpcRequiredScopes(method, payload);
-  const scopes = guarded.length > 0 ? guarded : [requiredScopeForRpcMethod(method)];
+  const scopes = guarded.length > 0 ? [...guarded] : [requiredScopeForRpcMethod(method)];
+  const command =
+    method === ORCHESTRATION_V2_WS_METHODS.dispatchCommand
+      ? (payload as OrchestrationV2Command)
+      : undefined;
+  const message =
+    method === ORCHESTRATION_V2_WS_METHODS.launchThread
+      ? (payload as OrchestrationV2ThreadLaunchInput).initialMessage
+      : command?.type === "thread.create"
+        ? command.initialMessage
+        : command?.type === "message.dispatch" || command?.type === "queued-run.edit"
+          ? command
+          : undefined;
+  if (message?.context?.records.some((r) => r.kind === "message"))
+    scopes.push(AuthOrchestrationReadScope);
   return sendsProviderSignOutPrompt(method, payload)
     ? [...scopes, AuthProvidersManageScope]
     : scopes;

@@ -89,7 +89,8 @@ export function liveThreadLinkMarkdown(
   return relabelThreadLinks(
     markdown,
     environmentId,
-    (ref, label) => {
+    (ref, label, written) => {
+      if (written.itemId && label) return label;
       const title = titles.get(threadLinkKey(ref));
       if (title === undefined || typeof title === "string") return title;
       // A thread only the message's environment can reach keeps its written name.

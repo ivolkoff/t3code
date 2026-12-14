@@ -3,7 +3,7 @@ import type {
   ComposerContextId,
   EnvironmentContextRecord,
   PreviewAnnotationPayload,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
 } from "@t3tools/contracts";
 import { useEffect, useState } from "react";
 
@@ -33,7 +33,7 @@ export interface RetainedAttachmentContextPayloads {
 export interface RetainedContextPayloads extends RetainedAttachmentContextPayloads {
   terminals: Map<string, TerminalContextDraft>;
   reviewComments: Map<string, ReviewCommentContext>;
-  threads: Map<string, ThreadContextRecord>;
+  threads: Map<string, ThreadOrMessageContext>;
   environments: Map<string, EnvironmentContextRecord>;
 }
 

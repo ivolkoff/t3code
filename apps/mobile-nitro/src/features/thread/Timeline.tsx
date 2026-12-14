@@ -5,6 +5,7 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { messagePreviewLabel } from "@t3tools/client-runtime/thread-reference";
 import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
 import {
   formatSubagentDisplayTitle,
@@ -64,7 +65,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
-import { hostedThreadLink } from "@t3tools/shared/threadLinks";
+import { formatThreadLink, hostedMessageLink, hostedThreadLink } from "@t3tools/shared/threadLinks";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, plural, part } from "gt-i18n";
 import { createContext, memo, useContext, useEffect, useRef, useState } from "react";
@@ -418,6 +419,28 @@ function inlineReferencedAttachmentIds(message: {
 }
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 
+function LinkTime({
+  itemId,
+  at,
+}: {
+  itemId: import("@t3tools/contracts").TurnItemId | undefined;
+  at: string;
+}) {
+  const { threadRef } = useActions();
+  const theme = useTheme();
+  const time = (
+    <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
+      {formatMessageTime(at)}
+    </Text>
+  );
+  return itemId ? (
+    <Pressable onPress={() => copyText(hostedMessageLink({ ...threadRef, itemId }))}>
+      {time}
+    </Pressable>
+  ) : (
+    time
+  );
+}
 const UserMessage = memo(function UserMessage(props: {
   readonly entry: Extract<ThreadFeedEntry, { type: "message" }>;
 }) {
@@ -442,7 +465,16 @@ const UserMessage = memo(function UserMessage(props: {
       ? message.projectedItem.item.modelSwitch
       : undefined;
   const presentation = resolveUserMessagePresentation(message);
-  const body = splitUserMessageFileQuotes(presentation.text, message.context?.records);
+  const body = splitUserMessageFileQuotes(
+    replaceComposerContextReferences(presentation.text, (ref) => {
+      if (ref.kind !== "message") return ref.source;
+      const record = message.context?.records.find((r) => r.contextId === ref.contextId);
+      if (record?.kind !== "message" || !("ref" in record)) return ref.source;
+      const label = record.preview ? messagePreviewLabel(record.preview, m) : record.label;
+      return formatThreadLink(record.ref, label);
+    }),
+    message.context?.records,
+  );
   const citations = collectAssistantCitations(body.text);
   // Context chips, such as review comments, read as their labels.
   const withoutRefs = replaceComposerContextReferences(
@@ -584,9 +616,14 @@ const UserMessage = memo(function UserMessage(props: {
           </View>
         ) : null}
         <View layout={USER_META_LAYOUT}>
-          <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
-            {formatMessageTime(message.createdAt)}
-          </Text>
+          <LinkTime
+            itemId={
+              message.projectedItem?.item.status === "pending"
+                ? undefined
+                : message.projectedItem?.sourceItemId
+            }
+            at={message.createdAt}
+          />
           {text.length > 0 ? <CopyButton text={shown} /> : null}
         </View>
       </View>
@@ -641,6 +678,9 @@ const AssistantMessage = memo(function AssistantMessage(props: {
           />
         ),
       )}
+      {!props.showMeta && !message.streaming && message.projectedItem ? (
+        <LinkTime itemId={message.projectedItem.sourceItemId} at={message.updatedAt} />
+      ) : null}
       {props.showMeta ? (
         <View layout={ASSISTANT_META_LAYOUT}>
           <CopyButton text={message.text} size={30} />
@@ -663,9 +703,7 @@ const AssistantMessage = memo(function AssistantMessage(props: {
           {message.projectedItem ? (
             <ForkButton threadRef={threadRef} projectedItem={message.projectedItem} />
           ) : null}
-          <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
-            {formatMessageTime(message.updatedAt)}
-          </Text>
+          <LinkTime itemId={message.projectedItem?.sourceItemId} at={message.updatedAt} />
         </View>
       ) : null}
     </View>
@@ -1626,7 +1664,7 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
     case "activity-group":
       return <ActivityGroup row={props.row} entry={entry} />;
     case "sent-message":
-      return <SentMessageEntry text={entry.text} />;
+      return <SentMessageEntry {...entry} />;
     case "viewed-images":
       return <ViewedImagesEntry images={entry.images} />;
     case "html-render":
@@ -1636,10 +1674,11 @@ function TimelineEntryContent(props: { readonly row: TimelineRow }) {
   }
 }
 
-function SentMessageEntry(props: { readonly text: string }) {
+function SentMessageEntry(props: Extract<ThreadFeedEntry, { type: "sent-message" }>) {
   const { threadRef } = useActions();
   return (
     <View layout={SENT_MESSAGE_OUTER}>
+      <LinkTime at={props.createdAt} itemId={props.sourceItemId} />
       <MessageMarkdown threadRef={threadRef} text={props.text} />
     </View>
   );

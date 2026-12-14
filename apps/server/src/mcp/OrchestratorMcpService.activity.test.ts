@@ -1,3 +1,4 @@
+import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
 import {
   EnvironmentId,
   NodeId,
@@ -402,7 +403,7 @@ it("readThread keeps pages compact without splitting an emoji across pages", asy
       updatedAt: now,
     },
   };
-  const rows = [
+  const rows: Array<Omit<typeof row, "item"> & { item: unknown }> = [
     row,
     ...Array.from({ length: 11 }, (_, index) => ({
       ...row,
@@ -567,6 +568,44 @@ it("readThread keeps pages compact without splitting an emoji across pages", asy
       itemId: webhookToolItemId,
       maxCharsPerItem: 2_000,
     });
+    rows.push({
+      ...row,
+      position: 13,
+      sourceItemId: TurnItemId.make("sent"),
+      item: {
+        ...row.item,
+        type: "dynamic_tool",
+        toolName: "execute",
+        title: `/api/hooks/task-1/${webhookToken}`,
+        output: { sentMessage: "Уточнение" },
+      },
+    });
+    rows.push({
+      ...row,
+      position: 14,
+      sourceItemId: TurnItemId.make("file"),
+      item: {
+        ...row.item,
+        type: "user_message",
+        createdBy: "user",
+        text: ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+        attachments: [{ id: "file" }],
+      },
+    });
+    const file = yield* service.readThread(makeScope(), {
+      threadId: parentThreadId,
+      view: "conversation",
+      itemId: TurnItemId.make("file"),
+    });
+    expect(file.items[0]?.text).toBe("");
+    Object.assign(projection.thread, { title: `/api/hooks/task-1/${webhookToken}` });
+    const sent = yield* service.readThread(makeScope(), {
+      threadId: parentThreadId,
+      view: "conversation",
+      itemId: TurnItemId.make("sent"),
+    });
+    expect(JSON.stringify(sent)).not.toContain(webhookToken);
+    expect(sent.items.map((i) => [i.position, i.text])).toEqual([[13, "Уточнение"]]);
     const webhookToolText = webhookTool.items[0]?.text ?? "";
     expect(webhookToolText).toContain("/v1/hooks/0123456789abcdef/task-1/[withheld]");
     expect(webhookToolText).toContain("/api/hooks/task-1/[withheld]");

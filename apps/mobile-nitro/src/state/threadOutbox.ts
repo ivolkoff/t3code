@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, messageReferenceError } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
@@ -36,7 +36,8 @@ import { discardAttachmentFiles, uploadAttachmentsForSend } from "./composerAtta
 import { environmentShell } from "./environments.ts";
 import { alert } from "../ui/uikit.ts";
 import { appAtomRegistry } from "./registry.ts";
-import { environmentSession, sessionHasScope } from "./server.ts";
+import { messageSendState, restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
+import { serverEnvironment, environmentSession, sessionHasScope } from "./server.ts";
 import { workspaceConnections } from "./threadList.ts";
 import {
   environmentThreadShells,
@@ -325,6 +326,19 @@ const randomHex = (byteLength: number) =>
  * One `startTurn` whose bootstrap creates the thread and, for a new worktree, prepares it first,
  * as apps/mobile's outbox delivers a new task. A thread the server already has was delivered.
  */
+async function restoreLinks(chat: QueuedNewChat) {
+  const failure = mNow(msg("Message preview unavailable. Retry or remove the link."));
+  alert(mNow(msg("Could not start thread")), failure);
+  await replaceChat(chat.messageId, (current) => ({
+    ...current,
+    failure,
+    text: restoreMessageLinks(current.text, current.context?.records ?? []),
+    context: current.context && {
+      ...current.context,
+      records: current.context.records.filter((record) => record.kind !== "message"),
+    },
+  }));
+}
 async function deliver(chat: QueuedNewChat) {
   inFlight.add(chat.messageId);
   try {
@@ -333,6 +347,14 @@ async function deliver(chat: QueuedNewChat) {
       .some((shell) => shell.environmentId === chat.environmentId && shell.id === chat.threadId);
     if (delivered) {
       await finish(chat);
+      return;
+    }
+    const config = appAtomRegistry.get(serverEnvironment.configValueAtom(chat.environmentId));
+    if (
+      chat.context &&
+      messageSendState(config?.messageReferences, chat.context.records) !== "ready"
+    ) {
+      await restoreLinks(chat);
       return;
     }
     const uploaded = await uploadAttachmentsForSend(chat.environmentId, chat.attachments);
@@ -407,7 +429,13 @@ async function deliver(chat: QueuedNewChat) {
 
 function retryOrFail(chat: QueuedNewChat, cause: Cause.Cause<unknown>, fallback: string) {
   const error = Cause.squash(cause);
-  if (Cause.hasInterrupts(cause) || shouldRetryThreadOutboxDelivery(error)) {
+  const reason = messageReferenceError(error);
+  if (reason && reason !== "offline") return restoreLinks(chat);
+  if (
+    reason === "offline" ||
+    Cause.hasInterrupts(cause) ||
+    shouldRetryThreadOutboxDelivery(error)
+  ) {
     scheduleRetry(chat);
     return Promise.resolve();
   }

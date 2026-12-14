@@ -1,4 +1,8 @@
-import { useMessages } from "gt-react";
+import { hostedMessageLink } from "@t3tools/shared/threadLinks";
+import type { ScopedThreadRef, TurnItemId } from "@t3tools/contracts";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { toastManager } from "../ui/toast";
+import { useMessages, useGT } from "gt-react";
 import { type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
@@ -9,6 +13,48 @@ export const MESSAGE_HEADING_LEVEL = 3;
 
 export function MessageAuthorHeading({ children }: { children: string }) {
   return <h3 className="sr-only select-none">{children}</h3>;
+}
+
+export function MessageTimestamp({
+  threadRef,
+  itemId,
+  createdAt,
+  timestampFormat,
+}: {
+  threadRef: ScopedThreadRef | null | undefined;
+  itemId: TurnItemId | undefined;
+  createdAt: string;
+  timestampFormat: TimestampFormat;
+}) {
+  const m = useMessages();
+  const gt = useGT();
+  const { copyToClipboard } = useCopyToClipboard<void>({
+    onCopy: () => toastManager.add({ type: "success", title: gt`Link copied` }),
+    onError: () => toastManager.add({ type: "error", title: gt`Failed to copy link` }),
+  });
+  const date = formatChatTimestampTooltip(createdAt, timestampFormat, m);
+  const action = gt`Copy message link`;
+  const target = threadRef && itemId ? { ...threadRef, itemId } : null;
+  const className = "text-muted-foreground text-xs tabular-nums";
+  return (
+    <SharedTooltipTrigger
+      render={
+        target ? (
+          <button
+            type="button"
+            className={cn(className, "cursor-pointer hover:underline")}
+            aria-label={action}
+            onClick={() => copyToClipboard(hostedMessageLink(target))}
+          />
+        ) : (
+          <span className={className} />
+        )
+      }
+      label={target ? `${date} · ${action}` : date}
+    >
+      {formatDayAwareTimestamp(createdAt, timestampFormat, undefined, undefined, m)}
+    </SharedTooltipTrigger>
+  );
 }
 
 export function TimelineRowTimestamp({

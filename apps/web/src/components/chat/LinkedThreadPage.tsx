@@ -18,6 +18,7 @@ import { LinkedThread } from "./LinkedThreadPane";
  * client is connected to the thread's own environment, the thread opens there instead.
  */
 export function LinkedThreadPage(props: {
+  readonly itemId?: import("@t3tools/contracts").TurnItemId | undefined;
   readonly viaEnvironmentId: EnvironmentId;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -36,6 +37,7 @@ export function LinkedThreadPage(props: {
       <Navigate
         to="/$environmentId/$threadId"
         params={buildThreadRouteParams(scopeThreadRef(environmentId, threadId))}
+        search={props.itemId ? { item: props.itemId } : {}}
         replace
       />
     );
@@ -46,6 +48,7 @@ export function LinkedThreadPage(props: {
     threadId,
     label: own?.label ?? linkedLabel ?? gt`a linked environment`,
     title: null,
+    ...(props.itemId ? { itemId: props.itemId } : {}),
   });
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">

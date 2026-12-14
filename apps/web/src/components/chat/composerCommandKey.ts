@@ -18,7 +18,7 @@ import {
   composerSubmissionIntentForKey,
 } from "../../composer-logic";
 import { promptSuggestionToAccept } from "./usePromptSuggestion";
-import { type EnvironmentContextRecord, type ThreadContextRecord } from "@t3tools/contracts";
+import { type EnvironmentContextRecord, type ThreadOrMessageContext } from "@t3tools/contracts";
 import { composerTargetKey } from "../../composerDraftStore";
 import {
   type ComposerListEdit,
@@ -62,7 +62,7 @@ export function composerCommandKeyHandler(input: {
   ) => void;
   readonly setComposerDraftThreadContexts: (
     target: ChatComposerProps["composerDraftTarget"],
-    records: ReadonlyArray<ThreadContextRecord>,
+    records: ReadonlyArray<ThreadOrMessageContext>,
   ) => void;
   readonly setComposerDraftEnvironmentContexts: (
     target: ChatComposerProps["composerDraftTarget"],

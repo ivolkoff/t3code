@@ -1,3 +1,6 @@
+import { messagePreviewLabel } from "@t3tools/client-runtime/thread-reference";
+import type { MessagePreview } from "@t3tools/contracts";
+import { sanitizeComposerContextLabel } from "@t3tools/shared/composerContextReferences";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { imageMimeType } from "@t3tools/shared/image";
 import { videoMimeType } from "@t3tools/shared/video";
@@ -44,6 +47,7 @@ const CONTEXT_CHIP_PRESENTATIONS = {
     icon: "git-pull-request-arrow",
   },
   skill: { accent: "#b261be", icon: "skill" },
+  message: { accent: "#009c96", icon: "messages-square" },
   thread: {
     accent: "#009c96",
     icon: "messages-square",
@@ -98,7 +102,10 @@ export function contextChipLabel(
   label: string,
   available: boolean,
   resolve: MessageResolver = m,
+  preview?: MessagePreview,
 ): string {
+  if (preview)
+    return sanitizeComposerContextLabel(messagePreviewLabel(preview, resolve), "message");
   return available
     ? label
     : resolve(

@@ -1,7 +1,7 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { trimMessageText } from "@t3tools/shared/model";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage, messageReferenceError } from "@t3tools/client-runtime/errors";
 import * as Dialog from "../components/ui/Dialog";
 import {
   type EnvironmentProject,
@@ -34,6 +34,7 @@ import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { messageSendState, restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
 import { msg, select } from "gt-react-native";
 import { m } from "../i18n/messages";
 
@@ -474,7 +475,7 @@ export const recoverEditedCreationAfterDelivery = Effect.fn("ThreadOutbox.recove
  * cannot take it yet (attachment cap); "deferred" means an editor or newer write owns it.
  */
 export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejectedMessage")(
-  function* (queuedMessage: QueuedThreadMessage, message: string) {
+  function* (queuedMessage: QueuedThreadMessage, message: string, restoreLinks = false) {
     const draftKey = recoveryDraftKey(queuedMessage);
     const threadKey = scopedThreadKey(queuedMessage.environmentId, queuedMessage.threadId);
     const editing = () => isEditingQueuedMessage(queuedMessage.messageId);
@@ -530,8 +531,18 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
       // The merge publishes even when persisting it fails, so the rollback is captured either way.
       yield* storage("restore-to-draft", queuedMessage.messageId, () =>
         mergeComposerDraftContent(draftKey, {
-          text: queuedMessage.text,
-          context: queuedMessage.context,
+          text: restoreLinks
+            ? restoreMessageLinks(queuedMessage.text, queuedMessage.context?.records ?? [])
+            : queuedMessage.text,
+          context:
+            restoreLinks && queuedMessage.context
+              ? {
+                  ...queuedMessage.context,
+                  records: queuedMessage.context.records.filter(
+                    (record) => record.kind !== "message",
+                  ),
+                }
+              : queuedMessage.context,
           attachments: queuedMessage.attachments,
         }),
       ).pipe(
@@ -741,11 +752,22 @@ function reportCommandFailure(
   queuedMessage: QueuedThreadMessage,
   commandResult: AtomCommandResult<unknown, unknown>,
   stage: ThreadOutboxCommandStage,
-): { readonly action: "retry" | "restore"; readonly message: string } | null {
+): {
+  readonly action: "retry" | "restore";
+  readonly message: string;
+  readonly restoreLinks?: boolean;
+} | null {
   if (!AsyncResult.isFailure(commandResult)) {
     return null;
   }
   const error = Cause.squash(commandResult.cause);
+  const reason = messageReferenceError(error);
+  if (reason)
+    return {
+      action: reason === "offline" ? "retry" : "restore",
+      restoreLinks: true,
+      message: m(msg("Message preview unavailable. Retry or remove the link.")),
+    };
   const action = logThreadOutboxDeliveryFailure({
     stage,
     error,
@@ -840,8 +862,9 @@ export function createThreadOutboxDelivery(): {
   const restoreQueuedMessage = Effect.fn("ThreadOutbox.restoreQueuedMessage")(function* (
     queuedMessage: QueuedThreadMessage,
     message: string,
+    restoreLinks = false,
   ) {
-    const result = yield* restoreRejectedQueuedMessage(queuedMessage, message);
+    const result = yield* restoreRejectedQueuedMessage(queuedMessage, message, restoreLinks);
     if (result === "retry") return yield* retryDelivery;
     if (result !== "blocked" || disposed || blockedRecoveries.has(queuedMessage.messageId)) {
       return;
@@ -883,6 +906,16 @@ export function createThreadOutboxDelivery(): {
       serverEnvironment.configValueAtom(queuedMessage.environmentId),
     );
     if (!serverConfig) return yield* retryDelivery;
+    if (
+      queuedMessage.context &&
+      messageSendState(serverConfig.messageReferences, queuedMessage.context.records) !== "ready"
+    ) {
+      return yield* restoreQueuedMessage(
+        queuedMessage,
+        m(msg("Message preview unavailable. Retry or remove the link.")),
+        true,
+      );
+    }
     const settings = resolveQueuedThreadSettings(queuedMessage, thread, serverConfig.providers);
     if (isModelSelectionUnavailable(serverConfig, settings.modelSelection, thread.projectId)) {
       const { title, detail } = describeUnavailableModelSelection(
@@ -1059,7 +1092,7 @@ export function createThreadOutboxDelivery(): {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      return yield* restoreQueuedMessage(persistedMessage, failure.message);
+      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
     }
     acknowledgedExistingThreadMessageIds.add(persistedMessage.messageId);
     const outcome = yield* completeQueuedMessageDelivery(
@@ -1087,6 +1120,16 @@ export function createThreadOutboxDelivery(): {
       serverEnvironment.configValueAtom(queuedMessage.environmentId),
     );
     if (!serverConfig) return yield* retryDelivery;
+    if (
+      queuedMessage.context &&
+      messageSendState(serverConfig.messageReferences, queuedMessage.context.records) !== "ready"
+    ) {
+      return yield* restoreQueuedMessage(
+        queuedMessage,
+        m(msg("Message preview unavailable. Retry or remove the link.")),
+        true,
+      );
+    }
     const settings = resolveQueuedThreadSettings(
       queuedMessage,
       {
@@ -1174,7 +1217,7 @@ export function createThreadOutboxDelivery(): {
       const failure = reportCommandFailure(queuedMessage, checkout, "start-turn");
       if (failure?.action === "retry") return yield* retryDelivery;
       if (failure?.action === "restore")
-        return yield* restoreQueuedMessage(persistedMessage, failure.message);
+        return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
       if (!AsyncResult.isSuccess(checkout)) return yield* retryDelivery;
       if (!checkout.value.worktreePath || !checkout.value.isOnPullRequestHead) {
         const term = changeRequestTermKind(
@@ -1245,7 +1288,7 @@ export function createThreadOutboxDelivery(): {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      return yield* restoreQueuedMessage(persistedMessage, failure.message);
+      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
     }
     recordPendingThreadCreationOutcome({ kind: "delivered", message: persistedMessage });
     const outcome = yield* completeQueuedMessageDelivery(

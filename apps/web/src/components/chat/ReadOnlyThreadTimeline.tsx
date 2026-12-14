@@ -39,6 +39,7 @@ const ignore = () => {};
  */
 export function ReadOnlyThreadTimeline(props: {
   /** Keys the list. It holds no ":" so the timeline finds no environment thread behind it. */
+  readonly messageTarget?: import("@t3tools/contracts").MessageRef | undefined;
   readonly threadKey: string;
   readonly projection: OrchestrationV2ThreadProjection;
   readonly historyControls: MessagesTimelineHistoryControls | undefined;
@@ -96,6 +97,12 @@ export function ReadOnlyThreadTimeline(props: {
       <div className="relative min-h-0 flex-1">
         <SideThreadsOpenContext value={false}>
           <MessagesTimeline
+            citationRequest={
+              props.messageTarget
+                ? { citation: props.messageTarget, key: props.messageTarget.itemId }
+                : null
+            }
+            citationHistory={{ _tag: "found" }}
             listRef={listRef}
             timelineEntries={entries}
             isWorking={isWorking}

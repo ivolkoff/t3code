@@ -200,7 +200,10 @@ import type {
   ThreadFeedEntry,
   ThreadFeedLatestRun,
 } from "@t3tools/client-runtime/work-log/thread-feed";
-import { threadFeedEntryMatchesSource } from "@t3tools/client-runtime/work-log/thread-feed";
+import {
+  messageEntryId,
+  threadFeedEntryMatchesSource,
+} from "@t3tools/client-runtime/work-log/thread-feed";
 import { PendingApprovalCard } from "./PendingApprovalCard";
 import { ComposerErrorNotice } from "./ComposerErrorNotice";
 import { ManagedRuntimeModeNotice } from "./ManagedRuntimeModeNotice";
@@ -1039,9 +1042,12 @@ function ThreadDetailBody(
   const selectedThreadFeed = props.selectedThreadFeed;
   // A palette message result opens the thread at that message: earlier
   // history loads until the message is in the feed, which then scrolls to it.
-  const jumpMessageId = useSyncExternalStore(subscribeThreadMessageJump, () =>
+  const jump = useSyncExternalStore(subscribeThreadMessageJump, () =>
     pendingThreadMessageJump(selectedThreadKey),
   );
+  const jumpMessageId =
+    jump && typeof jump !== "string" ? messageEntryId(selectedThreadFeed, jump.itemId) : jump;
+  const throughId = jump && typeof jump !== "string" ? jump.itemId : jump;
   const jumpMessageLoaded =
     jumpMessageId !== null &&
     selectedThreadFeed.some((entry) => threadFeedEntryMatchesSource(entry, jumpMessageId));
@@ -1049,7 +1055,7 @@ function ThreadDetailBody(
   // History down to the message in one request; another page if it is not
   // there yet.
   const loadEarlierForJump = useEffectEvent(() => {
-    if (jumpMessageId !== null) historyForJump?.onLoadThrough(jumpMessageId);
+    if (throughId !== null) historyForJump?.onLoadThrough(throughId);
   });
   // A message the feed lacks is above its top, in a gap an earlier jump left, or inside a deferred turn.
   const jumpHistoryUnloaded =
@@ -1059,7 +1065,7 @@ function ThreadDetailBody(
       historyForJump.hasDeferredTurnWork);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- requests earlier history from the server until the jump target message loads, or ends the jump
   useEffect(() => {
-    if (jumpMessageId === null || jumpMessageLoaded || contentPresentationKind !== "ready") return;
+    if (throughId === null || jumpMessageLoaded || contentPresentationKind !== "ready") return;
     if (historyForJump?.loading) return;
     if (!jumpHistoryUnloaded || historyForJump?.error !== null) {
       finishThreadMessageJump(selectedThreadKey);
@@ -1071,7 +1077,7 @@ function ThreadDetailBody(
     historyForJump?.error,
     historyForJump?.loading,
     jumpHistoryUnloaded,
-    jumpMessageId,
+    throughId,
     jumpMessageLoaded,
     selectedThreadKey,
   ]);

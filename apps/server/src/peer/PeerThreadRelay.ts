@@ -4,6 +4,9 @@ import {
   OrchestrationV2ThreadStreamItem,
   PEER_LINK_THREAD_HISTORY_ROUTE,
   PEER_LINK_THREAD_ITEM_ROUTE,
+  MessagePreview,
+  type MessageRef,
+  PEER_LINK_MESSAGE_PREVIEW_ROUTE,
   PEER_LINK_THREAD_STREAM_ROUTE,
   type PeerLinkError,
   type PeerLinkSubscribeThreadInput,
@@ -53,6 +56,9 @@ export class PeerThreadRelay extends Context.Service<
       input: PeerLinkThreadHistoryInput,
     ) => Effect.Effect<OrchestrationV2ThreadHistoryPage, PeerLinkThreadReadError>;
     /** One item in full, for a row the reader opens. */
+    readonly messagePreview: (
+      input: MessageRef,
+    ) => Effect.Effect<MessagePreview, PeerLinkThreadReadError>;
     readonly item: (
       input: PeerLinkThreadItemInput,
     ) => Effect.Effect<OrchestrationV2GetTurnItemResult, PeerLinkThreadReadError>;
@@ -267,6 +273,12 @@ const make = Effect.gen(function* () {
       readJson(
         open(input, PEER_LINK_THREAD_HISTORY_ROUTE, { cursor: input.cursor, compactIds: "1" }),
         decodeHistoryPage,
+      ),
+    ),
+    messagePreview: Effect.fn("PeerThreadRelay.messagePreview")((input) =>
+      readJson(
+        open(input, PEER_LINK_MESSAGE_PREVIEW_ROUTE, { item: input.itemId }),
+        Schema.decodeUnknownEffect(MessagePreview),
       ),
     ),
     item: Effect.fn("PeerThreadRelay.item")((input) =>

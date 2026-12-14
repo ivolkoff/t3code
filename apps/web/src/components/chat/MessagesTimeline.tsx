@@ -94,7 +94,10 @@ import {
 import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import type { ShortcutMatchContext } from "~/keybindings";
-import { type AssistantCitationRequest } from "./AssistantCitationSource";
+import {
+  type AssistantCitationRequest,
+  observeAssistantCitationSource,
+} from "./AssistantCitationSource";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
 import { worktreeSetupAgentStarted } from "@t3tools/client-runtime/worktree-setup";
 import { resolveCitationPhase, type CitedHistory } from "./citationProcedure";
@@ -638,7 +641,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const toolCallVisibility =
     findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
-  const revealedMessageId = citationRequest?.citation.messageId ?? null;
+  const linkedItem =
+    citationRequest && "itemId" in citationRequest.citation
+      ? citationRequest.citation.itemId
+      : null;
+  const linkedEntry = linkedItem
+    ? timelineEntries.find((e) =>
+        e.kind === "message"
+          ? e.projectedItem?.sourceItemId === linkedItem
+          : e.kind === "sent-message" && e.sourceItemId === linkedItem,
+      )
+    : undefined;
+  const revealedMessageId =
+    linkedEntry?.kind === "message"
+      ? linkedEntry.message.id
+      : (citationRequest?.citation.messageId ?? null);
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
     ? timelineTurnFoldRunIdsByEntryId({
@@ -674,14 +691,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
     citationRequest &&
     citationExpandedFor !== citationRequest.key &&
     citationHistory._tag !== "failed"
-      ? timelineEntries.find(
+      ? (linkedEntry ??
+        timelineEntries.find(
           (entry) =>
             (entry.kind === "message" &&
               entry.message.role === "assistant" &&
               entry.message.id === citationRequest.citation.messageId) ||
             ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
               entry.id === citationRequest.citation.messageId),
-        )
+        ))
       : undefined;
   if (citationRequest && citedEntry) {
     const citedRunId = (
@@ -887,7 +905,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     phase: citationRequest
       ? resolveCitationPhase({
           history: citationHistory,
-          messageId: citationRequest.citation.messageId,
+          messageId: linkedItem ?? citationRequest.citation.messageId!,
+          byItem: linkedItem !== null,
           entries: timelineEntries,
           rows,
         })
@@ -1965,6 +1984,15 @@ function getItemType(item: MessagesTimelineRow) {
 }
 
 const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
+  const { citationRequest: target, listRef } = use(TimelineRowCtx);
+  const itemId =
+    row.kind === "message"
+      ? row.projectedItem?.sourceItemId
+      : row.kind === "sent-message"
+        ? row.sourceItemId
+        : null;
+  const reveal =
+    target && "itemId" in target.citation && target.citation.itemId === itemId ? target : null;
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isWorkLogEvent =
     row.kind === "event" &&
@@ -2005,6 +2033,25 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           ? "group/assistant"
           : null,
       )}
+      ref={
+        reveal
+          ? (root) => {
+              const list = listRef.current;
+              if (root && list) {
+                if (!reveal.activationRef.current.scrolled)
+                  for (const fold of root.querySelectorAll("[data-message-fold]"))
+                    fold.dispatchEvent(new Event("beforematch"));
+                return observeAssistantCitationSource({
+                  root,
+                  itemKey: row.id,
+                  request: reveal,
+                  list,
+                });
+              }
+            }
+          : undefined
+      }
+      tabIndex={reveal ? -1 : undefined}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
       data-message-id={

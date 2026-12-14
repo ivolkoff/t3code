@@ -22,6 +22,10 @@ import {
 import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import * as Option from "effect/Option";
+import { messagePreviewLabel, restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
+import { orchestrationEnvironment } from "../state/orchestration";
+import { serverEnvironment } from "../state/server";
+import { sanitizeComposerContextLabel } from "@t3tools/shared/composerContextReferences";
 import { appAtomRegistry } from "../state/atom-registry";
 import { assetEnvironment } from "../state/assets";
 import { environmentSession } from "../state/session";
@@ -113,6 +117,7 @@ export async function importComposerContextClipboard(
     copied?.records ?? [],
     (ref) => appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref))?.title,
     (record) =>
+      record.kind === "message" ||
       destinationEnvironmentId === undefined ||
       record.environmentId === destinationEnvironmentId ||
       linkedEnvironments.has(record.environmentId)
@@ -121,7 +126,14 @@ export async function importComposerContextClipboard(
   );
   const source =
     copied?.source ??
-    (threads.records[0] ? { environmentId: threads.records[0].environmentId } : null);
+    (threads.records[0]
+      ? {
+          environmentId:
+            threads.records[0].kind === "message"
+              ? threads.records[0].ref.environmentId
+              : threads.records[0].environmentId,
+        }
+      : null);
   if (!source) return null;
   const fragment = {
     source,
@@ -156,6 +168,32 @@ export async function importComposerContextClipboard(
   try {
     for (const record of retained) {
       checkAborted(signal);
+      if (record.kind === "message" && "ref" in record) {
+        if (
+          destinationEnvironmentId &&
+          appAtomRegistry.get(serverEnvironment.configValueAtom(destinationEnvironmentId))
+            ?.messageReferences
+        ) {
+          const result = await executeAtomQuery(
+            appAtomRegistry,
+            orchestrationEnvironment.messagePreview({
+              environmentId: destinationEnvironmentId,
+              input: record.ref,
+            }),
+            { label: "message-preview", signal, reportFailure: false },
+          );
+          if (result._tag === "Success") {
+            records.push({
+              ...record,
+              label: sanitizeComposerContextLabel(messagePreviewLabel(result.value, m), "message"),
+              preview: result.value,
+            });
+            continue;
+          }
+        }
+        failures.push(record.label);
+        continue;
+      }
       if (
         !("attachmentId" in record) ||
         (fragment.source.environmentId === destinationEnvironmentId &&
@@ -178,11 +216,18 @@ export async function importComposerContextClipboard(
     // The last copy can be cancelled after its own check; a cancelled import must not return files nobody will release.
     checkAborted(signal);
     return {
-      text: imported.text,
+      text: restoreMessageLinks(
+        imported.text,
+        imported.context.records.filter(
+          (r) => !records.some((kept) => kept.contextId === r.contextId),
+        ),
+      ),
       context: { version: 1 as const, records },
       attachments,
       failures,
-      skippedThreads: skippedThreads.map((record) => record.title),
+      skippedThreads: skippedThreads.map((record) =>
+        record.kind === "thread" ? record.title : record.label,
+      ),
     };
   } catch (error) {
     await Promise.all(

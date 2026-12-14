@@ -11,12 +11,18 @@ import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThr
  * Opens a thread that a link or chip in `viaEnvironmentId` points at: in place when this app is
  * connected to its environment, else read-only through `viaEnvironmentId`'s link to it.
  */
+import { requestThreadMessageJump } from "./threadMessageJump";
+import { scopedThreadKey } from "../../lib/scopedEntities";
+import type { TurnItemId } from "@t3tools/contracts";
 export function useOpenThreadLink(viaEnvironmentId: EnvironmentId | null) {
   const registry = useContext(RegistryContext);
   const openThread = useOpenLinkedThread();
   const openLinkedRead = useOpenLinkedThreadRead();
   const linkedEnvironments = useLinkedEnvironments(viaEnvironmentId);
-  return (thread: ScopedThreadRef, title: string | null = null) => {
+  return (
+    thread: ScopedThreadRef & { readonly itemId?: TurnItemId | undefined },
+    title: string | null = null,
+  ) => {
     const label = linkedEnvironments.get(thread.environmentId);
     const own = registry.get(environmentPresentations.presentationAtom(thread.environmentId));
     if (
@@ -32,6 +38,10 @@ export function useOpenThreadLink(viaEnvironmentId: EnvironmentId | null) {
       openLinkedRead(thread, { viaEnvironmentId, label }, title);
       return;
     }
+    if (thread.itemId)
+      requestThreadMessageJump(scopedThreadKey(thread.environmentId, thread.threadId), {
+        itemId: thread.itemId,
+      });
     openThread({
       environmentId: String(thread.environmentId),
       threadId: String(thread.threadId),

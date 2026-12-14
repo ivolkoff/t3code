@@ -258,6 +258,7 @@ export class ThreadLaunchRepositoryUnusableError extends Schema.TaggedError<Thre
 export class ThreadLaunchService extends Context.Service<
   ThreadLaunchService,
   {
+    readonly createdRun: (commandId: CommandId) => Effect.Effect<boolean>;
     readonly launch: (
       input: ThreadLaunchInput,
     ) => Effect.Effect<
@@ -1980,6 +1981,14 @@ const make = Effect.gen(function* () {
 
   return ThreadLaunchService.of({
     launch,
+    createdRun: Effect.fn("ThreadLaunchService.createdRun")((commandId: CommandId) =>
+      eventSink.readByCommandId({ commandId }).pipe(
+        Stream.filter((stored) => stored.event.type === "run.created"),
+        Stream.runHead,
+        Effect.map(Option.isSome),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
     checkWorktreeBase,
     isNonGitProject,
     childWorktreeRepositories,

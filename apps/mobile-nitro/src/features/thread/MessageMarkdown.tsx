@@ -142,7 +142,7 @@ function linkedThreadRef(link: ThreadLink, messageEnvironmentId: EnvironmentId):
 export function openThreadLink(navigation: Navigation, via: ScopedThreadRef, link: ThreadLink) {
   const ref = linkedThreadRef(link, via.environmentId);
   const state = navigation.getState();
-  const step = threadLinkStep(state.routes, state.index, ref);
+  const step = link.itemId ? "push" : threadLinkStep(state.routes, state.index, ref);
   if (step === "stay") return;
   if (step === "pop") {
     navigation.goBack();
@@ -156,7 +156,12 @@ export function openThreadLink(navigation: Navigation, via: ScopedThreadRef, lin
         .find((entry) => entry.environmentId === ref.environmentId && entry.id === shell.projectId)
     : undefined;
   const pushThread = () =>
-    navigation.push("Thread", { ...ref, title, subtitle: project?.title ?? "" });
+    navigation.push("Thread", {
+      ...ref,
+      ...(link.itemId ? { itemId: link.itemId } : {}),
+      title,
+      subtitle: project?.title ?? "",
+    });
   const presentations = appAtomRegistry.get(environmentPresentations.presentationsAtom);
   const own = presentations.get(ref.environmentId);
   const reach = {
@@ -205,7 +210,12 @@ export function openThreadLink(navigation: Navigation, via: ScopedThreadRef, lin
         return;
       }
       // An environment that does not answer still opens the thread, which says it is offline.
-      navigation.push("Thread", { ...target, title: found?.title ?? "", subtitle: "" });
+      navigation.push("Thread", {
+        ...target,
+        ...(link.itemId ? { itemId: link.itemId } : {}),
+        title: found?.title ?? "",
+        subtitle: "",
+      });
     });
   };
   if (resolveLinkedThreadOpen({ ...reach, linked: true }) === "direct") {
@@ -224,6 +234,7 @@ export function openThreadLink(navigation: Navigation, via: ScopedThreadRef, lin
     });
     if (how === "linked" && label !== undefined) {
       navigation.push("LinkedThread", {
+        ...(link.itemId ? { itemId: link.itemId } : {}),
         viaEnvironmentId: via.environmentId,
         ...ref,
         label,

@@ -28,6 +28,7 @@ export const COMPOSER_CONTEXT_KINDS = [
   "mention",
   "skill",
   "thread",
+  "message",
   "environment",
   "response",
 ] as const;
@@ -225,6 +226,46 @@ export const SkillContextRecord = Schema.Struct({
 });
 export type SkillContextRecord = typeof SkillContextRecord.Type;
 
+const MessagePreviewReason = Schema.Literals([
+  "unavailable",
+  "not-linked",
+  "incompatible",
+  "offline",
+  "changed",
+]);
+export class MessagePreviewError extends Schema.TaggedError<MessagePreviewError>()(
+  "MessagePreviewError",
+  { reason: MessagePreviewReason },
+) {
+  override get message() {
+    return this.reason === "changed"
+      ? "Message preview changed. Review it before sending again."
+      : "Message preview unavailable. Retry or remove the link.";
+  }
+}
+export const MessageRef = Schema.Struct({
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  itemId: TurnItemId,
+});
+export type MessageRef = typeof MessageRef.Type;
+export const MessagePreview = Schema.Struct({
+  title: ContextLabel,
+  author: ContextLabel,
+  timestamp: TrimmedNonEmptyString,
+  opening: Schema.String.check(Schema.isMaxLength(300)),
+  attachmentOnly: Schema.Boolean,
+});
+export type MessagePreview = typeof MessagePreview.Type;
+export const MessageContextRecord = Schema.Struct({
+  ...recordBase,
+  kind: Schema.Literal("message"),
+  ref: MessageRef,
+  href: TrimmedNonEmptyString,
+  preview: Schema.optional(MessagePreview),
+});
+export type MessageContextRecord = typeof MessageContextRecord.Type;
+
 export const ThreadContextRecord = Schema.Struct({
   ...recordBase,
   kind: Schema.Literal("thread"),
@@ -233,6 +274,8 @@ export const ThreadContextRecord = Schema.Struct({
   title: ContextLabel,
 });
 export type ThreadContextRecord = typeof ThreadContextRecord.Type;
+export const ThreadOrMessageContext = Schema.Union([ThreadContextRecord, MessageContextRecord]);
+export type ThreadOrMessageContext = typeof ThreadOrMessageContext.Type;
 
 /**
  * One of the user's machines (a T3 Code environment), mentioned so the agent
@@ -300,6 +343,7 @@ export const KnownComposerContextRecord = Schema.Union([
   MentionContextRecord,
   SkillContextRecord,
   ThreadContextRecord,
+  MessageContextRecord,
   EnvironmentContextRecord,
   ResponseContextRecord,
 ]);

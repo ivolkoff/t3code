@@ -11,7 +11,7 @@ import {
   ProviderInstanceId,
   resolveProjectProviderInstanceEnabled,
   type ScopedProjectRef,
-  type ThreadContextRecord,
+  type ThreadOrMessageContext,
 } from "@t3tools/contracts";
 import {
   scopedThreadKey,
@@ -58,7 +58,7 @@ interface DraftEnvironmentRoutingInput {
   readonly loadBalancingSettings: {
     readonly loadBalancingWeights: Readonly<Record<string, number>>;
   };
-  readonly referencedThreadContexts: ReadonlyArray<ThreadContextRecord>;
+  readonly referencedThreadContexts: ReadonlyArray<ThreadOrMessageContext>;
   readonly activeProviderInstanceId: ProviderInstanceId | null;
   readonly selectedProvider: ProviderDriverKind;
   readonly composerHasAttachments: boolean;
@@ -144,7 +144,9 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
             environment?.connection.phase === "connected" &&
             (loadBalancingSettings.loadBalancingWeights[candidate.environmentId] ?? 50) > 0 &&
             referencedThreadContexts.every(
-              (record) => record.environmentId === candidate.environmentId,
+              (record) =>
+                (record.kind === "message" ? record.ref : record).environmentId ===
+                candidate.environmentId,
             ) &&
             providersByEnvironment
               .get(candidate.environmentId)

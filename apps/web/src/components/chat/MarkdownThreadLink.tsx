@@ -8,6 +8,9 @@ import {
   threadLinkCandidates,
   type ThreadLink,
 } from "@t3tools/shared/threadLinks";
+import { MessageLinkChip } from "../MessageLinkChip";
+import { messageContextRecord } from "@t3tools/shared/composerContextReferences";
+import { hostedMessageLink } from "@t3tools/shared/threadLinks";
 import { unknownThreadLinkLabel } from "@t3tools/shared/threadLinksCopy";
 import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
 
@@ -102,6 +105,7 @@ export function MarkdownThreadLink(props: {
                       panelRef,
                       target: {
                         viaEnvironmentId: props.environmentId,
+                        ...(props.link.itemId ? { itemId: props.link.itemId } : {}),
                         ...writtenRef,
                         label: linkedLabel,
                         title: knownTitle,
@@ -115,7 +119,11 @@ export function MarkdownThreadLink(props: {
               />
             }
             aria-label={gt`Thread, ${{ title }}`}
-            data-markdown-copy={formatHostedThreadLink(writtenRef, title, configuredHostedAppUrl())}
+            data-markdown-copy={
+              props.link.itemId
+                ? hostedMessageLink({ ...writtenRef, itemId: props.link.itemId })
+                : formatHostedThreadLink(writtenRef, title, configuredHostedAppUrl())
+            }
           >
             <MessagesSquareIcon />
             <ContextChipLabel>{title}</ContextChipLabel>
@@ -124,6 +132,10 @@ export function MarkdownThreadLink(props: {
         label={gt`Read the thread on ${{ label: linkedLabel }}`}
       />
     );
+  }
+  if (props.link.itemId) {
+    const ref = { ...writtenRef, itemId: props.link.itemId };
+    return <MessageLinkChip record={messageContextRecord(ref, hostedMessageLink(ref))} />;
   }
   if (missing && resolved === null) {
     const unknown = unknownThreadLinkLabel(props.link, props.environmentId, messages);

@@ -30,6 +30,7 @@ import {
   deriveThreadRuntime,
   threadRuntimeHasInterruptibleRun,
 } from "@t3tools/client-runtime/state/thread-execution";
+import { messageSendState } from "@t3tools/client-runtime/thread-reference";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -558,6 +559,15 @@ export function useThreadComposerState(input: {
     }
     const draft = getComposerDraftSnapshot(draftKey);
     const text = trimMessageText(draft.text);
+    if (
+      messageSendState(
+        selectedEnvironmentRuntime?.serverConfig?.messageReferences,
+        draft.context?.records ?? [],
+      ) !== "ready"
+    ) {
+      Dialog.alert(m(msg("Message preview unavailable. Retry or remove the link.")));
+      return;
+    }
     const keptAttachments = keptQueuedEditAttachments(edit, draft.context);
     if (text.length === 0 && keptAttachments.length === 0 && draft.attachments.length === 0) {
       Dialog.alert(m(msg("Add a message")), m(msg("A queued message cannot be left empty.")));

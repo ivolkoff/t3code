@@ -48,6 +48,19 @@ function createCitationRouter(initialEntry = "/environment-one/thread-one") {
 }
 
 describe("assistant citation navigation", () => {
+  it("keeps an item address across a side tab and a reload", async () => {
+    const target = {
+      environmentId: citation.environmentId,
+      threadId: citation.threadId,
+      itemId: "item:one%3A" as never,
+    };
+    const router = createCitationRouter();
+    await router.navigate(assistantCitationNavigation(target, null));
+    expect(assistantCitationFromLocation(router.history.location.href)).toEqual(target);
+    expect(
+      assistantCitationFromLocation("/environment-one/thread-one?item=item%3Aone%253A"),
+    ).toEqual(target);
+  });
   it("preserves encoded quote whitespace through router navigation and reload", async () => {
     const router = createCitationRouter();
     await router.navigate(assistantCitationNavigation(citation, null));

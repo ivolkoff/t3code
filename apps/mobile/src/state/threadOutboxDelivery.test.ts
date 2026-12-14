@@ -356,7 +356,26 @@ describe("thread outbox drain delivery cleanup", () => {
   );
 });
 
+import { threadLinkContextReferences } from "@t3tools/shared/composerContextReferences";
 describe("thread outbox recovery rollback", () => {
+  it.effect("restores the original URL after a downgrade without replacing newer text", () =>
+    Effect.gen(function* () {
+      const original = "https://app.t3.codes/threads/env/a?item=1 comment";
+      const { text, records } = threadLinkContextReferences(original, [], () => undefined);
+      const message = {
+        ...queuedMessage({ messageId: "downgrade", text }),
+        context: { version: 1 as const, records },
+      };
+      const key = `${message.environmentId}:${message.threadId}`;
+      appAtomRegistry.set(composerDrafts.composerDraftsAtom, {
+        [key]: { text: "new", attachments: [] },
+      });
+      yield* Effect.promise(() => harness.manager.enqueue(message));
+      expect(yield* restoreRejectedQueuedMessage(message, "unsupported", true)).toBe("restored");
+      expect(composerDrafts.getComposerDraftSnapshot(key).text).toBe(`new\n\n${original}`);
+      expect(remainingMessages()).toEqual([]);
+    }),
+  );
   it("reopens a rejected task with setup edits and every attachment, even above the send cap", async () => {
     const message = queuedMessage({ messageId: "failed-setup", text: "Original prompt" });
     const sourceKey = `${message.environmentId}:${message.threadId}`;

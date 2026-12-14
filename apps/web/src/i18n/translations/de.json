@@ -1,4 +1,10 @@
 {
+  "6d9e35f578d63286": "Benutzer",
+  "b8e1f509dbb5e05b": "Nachrichtenlink",
+  "6bc16c2986fda4d3": "Link kopiert",
+  "6193d7c1fc20a50a": "Link konnte nicht kopiert werden",
+  "dd5281883ae7a7ff": "Nachrichtenlink kopieren",
+  "f61f4ec8f38ef5c8": "Nachrichtenvorschau nicht verfügbar. Versuche es erneut oder entferne den Link.",
   "58340a699c9ec941": "Nebenchat",
   "80b5e637e4e2b99b": "Kommentare müssen an einer Zeile innerhalb des Diffs verankert sein.",
   "ee478f4526b4ca8f": "Thread",

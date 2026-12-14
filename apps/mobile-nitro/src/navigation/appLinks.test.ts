@@ -4,6 +4,14 @@ import { parseAppLink } from "./appLinks.ts";
 import { notificationLinkFromBody } from "./notificationLinks.ts";
 
 describe("parseAppLink", () => {
+  it("retains one message item with literal percent escapes", () => {
+    expect(parseAppLink("https://app.t3.codes/threads/env/a?item=first%253A")).toEqual({
+      kind: "thread",
+      environmentId: "env",
+      threadId: "a",
+      itemId: "first%3A",
+    });
+  });
   it("maps apps/mobile paths across t3nitro, t3code, and https://app.t3.codes", () => {
     expect(parseAppLink("t3nitro://threads/env%201/thread-1")).toEqual({
       kind: "thread",

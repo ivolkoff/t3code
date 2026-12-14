@@ -94,7 +94,7 @@ export function observeAssistantCitationCommentSource({
 }
 
 export interface AssistantCitationRequest {
-  citation: AssistantCitation;
+  citation: AssistantCitation | (import("@t3tools/contracts").MessageRef & { messageId?: never });
   key: string;
 }
 
@@ -109,7 +109,7 @@ export interface AssistantCitationTarget extends AssistantCitationRequest {
   onComplete: () => void;
 }
 
-function observeAssistantCitationSource({
+export function observeAssistantCitationSource({
   root,
   itemKey,
   request,
@@ -176,7 +176,9 @@ function observeAssistantCitationSource({
     const state = list.getState();
     const index = state.indexByKey(itemKey);
     if (index === undefined || !(state.sizeAtIndex(index) > 0)) return;
-    const range = resolveAssistantCitationRange(root, request.citation);
+    const citation = request.citation;
+    const whole = "itemId" in citation;
+    const range = whole ? null : resolveAssistantCitationRange(root, citation);
     const rect = (range ?? root).getBoundingClientRect();
     if (rect.height <= 0 || scrollNode.clientHeight <= 0) {
       clear();
@@ -225,13 +227,24 @@ function observeAssistantCitationSource({
       ) {
         root.focus({ preventScroll: true });
       }
-      if (!range) {
+      if (!range && !whole) {
         toastManager.add({
           type: "warning",
           title: m(msg("The quoted text has changed")),
           description: m(msg("Showing the source response. The saved quote is unchanged.")),
         });
       }
+    }
+    if (whole) {
+      if (!pulseAnimation) {
+        root.dataset.citationHighlighted = "true";
+        pulseAnimation = root.animate(
+          [{ backgroundColor: "var(--accent)" }, { backgroundColor: "transparent" }],
+          { duration: CITATION_HIGHLIGHT_TOTAL_MS },
+        );
+        void pulseAnimation.finished.then(finishHighlight, () => {});
+      }
+      return;
     }
     if (!range) {
       finishHighlight();

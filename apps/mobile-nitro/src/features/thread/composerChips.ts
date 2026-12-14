@@ -1,3 +1,4 @@
+import { messagePreviewLabel } from "@t3tools/client-runtime/thread-reference";
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import type { ComposerContextRecord } from "@t3tools/contracts";
@@ -61,6 +62,7 @@ const PRESENTATIONS = {
     icon: "git-pull-request-arrow",
   },
   skill: { accent: "#b261be", symbol: "cube", icon: "skill" },
+  message: { accent: "#009c96", symbol: "bubble.left.and.bubble.right", icon: "messages-square" },
   thread: { accent: "#009c96", symbol: "bubble.left.and.bubble.right", icon: "messages-square" },
   environment: { accent: "#3f9a4f", symbol: "server.rack", icon: "server" },
   response: { accent: "#7f8793", symbol: "", icon: null },
@@ -237,7 +239,11 @@ export function composerChips(input: ComposerChipInputs): {
                 context: "composer chip whose attached context is missing",
               })`${{ label: reference.label }} · unavailable`,
             )
-          : reference.label,
+          : known?.kind === "message"
+            ? known.preview
+              ? messagePreviewLabel(known.preview, resolve)
+              : known.label
+            : reference.label,
         presentation(reference.kind, known),
         sizeDetail(known, resolve, locale),
         known !== undefined && "path" in known && typeof known.path === "string"

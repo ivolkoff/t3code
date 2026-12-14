@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { ComposerContextId, EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { formatInlineContextReference } from "./lib/composerContextReferences";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
@@ -11,6 +11,31 @@ import {
   withdrawDisplacedCustomAnswerFromPrompt,
 } from "./pendingUserInput";
 
+it("does not embed a private message in a question answer", () => {
+  expect(
+    projectPendingUserInputAnswer("see [Message](t3-context://v1/message/card)", [
+      {
+        kind: "message",
+        version: 1,
+        contextId: ComposerContextId.make("card"),
+        label: "Message",
+        href: "https://app.t3.codes/threads/env/a?item=1",
+        ref: {
+          environmentId: EnvironmentId.make("env"),
+          threadId: ThreadId.make("a"),
+          itemId: TurnItemId.make("1"),
+        },
+        preview: {
+          opening: "private",
+          timestamp: "2026-12-13T00:00:00Z",
+          author: "User",
+          title: "A",
+          attachmentOnly: false,
+        },
+      },
+    ]),
+  ).toBe("see ");
+});
 describe("projectPendingUserInputAnswer", () => {
   const record = threadContextRecord(
     {

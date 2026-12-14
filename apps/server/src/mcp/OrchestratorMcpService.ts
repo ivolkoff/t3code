@@ -157,6 +157,7 @@ import {
   threadNotFound,
   validateThreadWaitTimeoutMs,
 } from "./threadAccess.ts";
+import { conversationMessage } from "../orchestration-v2/messageReference.ts";
 import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
@@ -1405,12 +1406,15 @@ function textPageStart(text: string | null, offset: number): number {
 }
 
 function timelineItem(input: {
+  readonly conversation?: boolean;
   readonly row: OrchestrationV2ThreadProjection["visibleTurnItems"][number];
   readonly maxChars: number;
   readonly textOffset?: number;
   readonly messagesByThreadId: ReadonlyMap<ThreadId, OrchestrationV2ThreadProjection["messages"]>;
 }): OrchestratorMcpThreadTimelineItem {
-  const itemText = turnItemText(input.row.item);
+  const itemText = input.conversation
+    ? (conversationMessage(input.row)?.text ?? null)
+    : turnItemText(input.row.item);
   const text = itemText === null ? null : withoutWebhookUrlToken(itemText);
   const offset = textPageStart(text, input.textOffset ?? 0);
   const end = textPageEnd(text, offset, input.maxChars);
@@ -3994,7 +3998,12 @@ const make = Effect.gen(function* () {
         (input.beforePosition === undefined || input.beforePosition >= timeline.totalItems);
       const thread = threadDetail(
         scope,
-        target,
+        view === "conversation"
+          ? {
+              ...target,
+              thread: { ...target.thread, title: withoutWebhookUrlToken(target.thread.title) },
+            }
+          : target,
         runCount,
         timeline.totalItems,
         shell,
@@ -4019,9 +4028,13 @@ const make = Effect.gen(function* () {
           note: THREAD_READ_TRUNCATED_NOTE,
         },
         timeline.items.map((row) => ({
-          row,
+          row:
+            view === "conversation" && row.item.title
+              ? { ...row, item: { ...row.item, title: withoutWebhookUrlToken(row.item.title) } }
+              : row,
           maxChars,
           messagesByThreadId,
+          conversation: view === "conversation",
           ...(input.itemId === undefined ? {} : { textOffset: input.textOffset ?? 0 }),
         })),
         newestFirst,

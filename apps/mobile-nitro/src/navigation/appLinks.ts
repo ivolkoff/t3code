@@ -13,6 +13,7 @@ export type AppLink =
   | { readonly kind: "new-chat"; readonly promptSearch?: string }
   | {
       readonly kind: "thread";
+      readonly itemId?: string;
       readonly environmentId: string;
       readonly threadId: string;
       readonly promptSearch?: string;
@@ -219,6 +220,9 @@ export function parseAppLink(href: string): AppLink | null {
       if (!environmentId || !threadId) return { kind: "chats" };
       const sub = segments[3];
       if (sub === undefined) {
+        const itemId = query.get("item");
+        if (itemId?.trim() && query.size === 1)
+          return { kind: "thread", environmentId, threadId, itemId };
         const promptSearch = promptLinkSearchFromQuery(query, ["prompt"]);
         return promptSearch
           ? { kind: "thread", environmentId, threadId, promptSearch }

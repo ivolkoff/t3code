@@ -1,3 +1,4 @@
+import type { MessageContextRecord, MessagePreview } from "@t3tools/contracts";
 import {
   composerFileAttachmentMimeType,
   composerImageDedupKey,
@@ -23,7 +24,7 @@ import {
   PastedTextAttachmentSource,
   type PreviewAnnotationPayload,
   RuntimeMode,
-  ThreadContextRecord,
+  ThreadOrMessageContext,
   ThreadGroup,
   EnvironmentContextRecord,
   type ServerProvider,
@@ -111,7 +112,7 @@ import { ReviewCommentContextSchema, type ReviewCommentContext } from "./reviewC
 const isRuntimeMode = Schema.is(RuntimeMode);
 const isProviderDriverKind = Schema.is(ProviderDriverKind);
 const isReviewCommentContext = Schema.is(ReviewCommentContextSchema);
-const isThreadContextRecord = Schema.is(ThreadContextRecord);
+const isThreadContextRecord = Schema.is(ThreadOrMessageContext);
 const isEnvironmentContextRecord = Schema.is(EnvironmentContextRecord);
 const isSnapShotSource = Schema.is(SnapShotSource);
 const isPreviewAnnotationPayload = Schema.is(PreviewAnnotationPayloadSchema);
@@ -363,7 +364,7 @@ const PersistedComposerThreadDraftState = Schema.Struct({
   terminalContexts: Schema.optionalKey(Schema.Array(PersistedTerminalContextDraft)),
   previewAnnotations: Schema.optionalKey(Schema.Array(PreviewAnnotationPayloadSchema)),
   reviewComments: Schema.optionalKey(Schema.Array(ReviewCommentContextSchema)),
-  threadContexts: Schema.optionalKey(Schema.Array(ThreadContextRecord)),
+  threadContexts: Schema.optionalKey(Schema.Array(ThreadOrMessageContext)),
   environmentContexts: Schema.optionalKey(Schema.Array(EnvironmentContextRecord)),
   replyTo: Schema.optionalKey(ResponseContextRecord),
   modelSelectionByProvider: Schema.optionalKey(Schema.Record(ProviderInstanceId, ModelSelection)),
@@ -494,7 +495,7 @@ export interface ComposerThreadDraftState {
   terminalContexts: TerminalContextDraft[];
   previewAnnotations: PreviewAnnotationPayload[];
   reviewComments: ReviewCommentContext[];
-  threadContexts: ThreadContextRecord[];
+  threadContexts: ThreadOrMessageContext[];
   environmentContexts: EnvironmentContextRecord[];
   /** The response this message replies to. It becomes a context record when the message is sent. */
   replyTo: ResponseContextRecord | null;
@@ -784,12 +785,17 @@ interface ComposerDraftStoreState {
   removeReviewComment: (threadRef: ComposerThreadTarget, commentId: string) => void;
   addThreadContexts: (
     threadRef: ComposerThreadTarget,
-    records: ReadonlyArray<ThreadContextRecord>,
+    records: ReadonlyArray<ThreadOrMessageContext>,
     options?: ComposerContextAddOptions,
+  ) => void;
+  setMessagePreview: (
+    target: ComposerThreadTarget,
+    record: MessageContextRecord,
+    preview: MessagePreview | undefined,
   ) => void;
   setThreadContexts: (
     threadRef: ComposerThreadTarget,
-    records: ReadonlyArray<ThreadContextRecord>,
+    records: ReadonlyArray<ThreadOrMessageContext>,
   ) => void;
   /** Mentions machines as context; already-mentioned machines are skipped. */
   addEnvironmentContexts: (
@@ -915,7 +921,7 @@ const EMPTY_PERSISTED_ATTACHMENTS: PersistedComposerImageAttachment[] = [];
 const EMPTY_TERMINAL_CONTEXTS: TerminalContextDraft[] = [];
 const EMPTY_PREVIEW_ANNOTATIONS: PreviewAnnotationPayload[] = [];
 const EMPTY_REVIEW_COMMENTS: ReviewCommentContext[] = [];
-const EMPTY_THREAD_CONTEXTS: ThreadContextRecord[] = [];
+const EMPTY_THREAD_CONTEXTS: ThreadOrMessageContext[] = [];
 const EMPTY_ENVIRONMENT_CONTEXTS: EnvironmentContextRecord[] = [];
 Object.freeze(EMPTY_IMAGES);
 Object.freeze(EMPTY_FILES);
@@ -4435,6 +4441,23 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
                         ),
                   threadContexts: [...existing.threadContexts, ...accepted],
                 },
+              },
+            };
+          });
+        },
+        setMessagePreview: (target, record, preview) => {
+          const key = resolveComposerDraftKey(get(), target);
+          if (!key) return;
+          set((state) => {
+            const draft = state.draftsByThreadKey[key];
+            if (!draft?.threadContexts.includes(record)) return state;
+            const threadContexts = draft.threadContexts.map((r) =>
+              r === record ? { ...record, preview } : r,
+            );
+            return {
+              draftsByThreadKey: {
+                ...state.draftsByThreadKey,
+                [key]: { ...draft, threadContexts },
               },
             };
           });

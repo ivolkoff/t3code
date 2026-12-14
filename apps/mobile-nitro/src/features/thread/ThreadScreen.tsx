@@ -36,6 +36,8 @@ import {
 import { workspacePreparationRetryRunIds } from "@t3tools/client-runtime/state/turn-item-presentation";
 import {
   buildThreadFeed,
+  messageEntryId,
+  messageFoldRunId,
   createThreadFeedCache,
   createWorkRowCopyCoordinator,
   deriveThreadFeedPresentation,
@@ -422,6 +424,9 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const userInput = requests?.userInputs[0] ?? null;
   const runControls = useThreadRunControls(threadRef);
   const [feedCache] = useState(createThreadFeedCache);
+  const linkedItem = inspectorPreview ? undefined : routeParams.itemId;
+
+  const jump = useRef({ key: "", pages: 0, done: false });
   const [foldExpansionState, setFoldExpansionState] = useState(INITIAL_RUN_FOLD_EXPANSION_STATE);
   const [foldExpansion] = useState(() =>
     createRunFoldExpansionController({
@@ -1197,14 +1202,44 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     syncWorktreeSetupDetails(worktreeSetupProps);
   }, [worktreeSetupProps]);
 
+  const feed = useMemo(
+    () =>
+      buildThreadFeed(items, {
+        ...(projection ? { attempts: projection.attempts, nodes: projection.nodes } : {}),
+        cache: feedCache,
+        resolve: m,
+        locale,
+      }),
+    [items, projection, feedCache, m, locale],
+  );
+  const linkedEntry = linkedItem ? messageEntryId(feed, linkedItem) : null;
+  const anchor = useMemo(() => {
+    const entry = linkedEntry ? feed.find((e) => e.id === linkedEntry) : undefined;
+    return entry ? { type: entryCellType(entry), key: entry.id } : undefined;
+  }, [linkedEntry, feed]);
   // The native List owns its rows outside React; the feed builder reuses its unchanged prefix.
   useEffect(() => {
-    const feed = buildThreadFeed(items, {
-      ...(projection ? { attempts: projection.attempts, nodes: projection.nodes } : {}),
-      cache: feedCache,
-      resolve: m,
-      locale,
-    });
+    if (linkedItem && linkedItem !== jump.current.key) {
+      jump.current = { key: linkedItem, pages: 0, done: false };
+    }
+    if (
+      linkedItem &&
+      !linkedEntry &&
+      thread &&
+      !historyLoading &&
+      !historyError &&
+      !jump.current.done &&
+      jump.current.pages < 20 &&
+      (hasMoreHistory || jump.current.pages === 0)
+    ) {
+      jump.current.pages++;
+      void runAtomCommand(
+        appAtomRegistry,
+        threadEnvironment.loadEarlierHistory,
+        { environmentId, input: { threadId, throughEntryId: linkedItem } },
+        { reportFailure: false },
+      );
+    }
     const presented = deriveThreadFeedPresentation(
       feed,
       latestRun,
@@ -1213,11 +1248,20 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       worktreeSetupProps !== null && !setupTurnStarted ? null : activeWorkStartedAt,
       runlessWorkStartedAt !== null,
       feedCache,
-      { toolCallVisibility, revealedMessageId: null, windowsHost },
+      { toolCallVisibility, revealedMessageId: linkedEntry, windowsHost },
       m,
       locale,
     );
     foldExpansion.syncPresentedFolds(presented);
+    if (linkedEntry && !jump.current.done) {
+      const entry = presented.find((e) => e.id === linkedEntry);
+      if (entry) {
+        jump.current.done = true;
+      } else {
+        const run = messageFoldRunId(feed, linkedEntry, presented, latestRun);
+        if (run && !expandedRuns.has(run)) foldExpansion.toggle(run, []);
+      }
+    }
     const unsettledRunId = threadFeedRunIsUnsettled(latestRun) ? latestRun.runId : null;
     const failedRunIds = failedFeedRunIds(feed, latestRun);
     const lastAnswerByRun = new Map<RunId, string>();
@@ -1383,6 +1427,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       }
     }
   }, [
+    linkedItem,
+    linkedEntry,
+    feed,
+    thread,
+    threadId,
+    environmentId,
     activeWorkStartedAt,
     embedWidth,
     expandedGroups,
@@ -1395,14 +1445,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     hasMoreHistory,
     historyError,
     historyLoading,
-    items,
     latestRun,
     locale,
     m,
     pendingEntry,
     pendingGuestMessages,
     preparingWorktree,
-    projection,
     rows,
     runlessWorkStartedAt,
     setupTurnStarted,
@@ -1470,6 +1518,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const timeline = useMemo(
     () => (
       <List
+        {...(anchor ? { anchorItem: anchor } : {})}
         dataSource={rows}
         renderers={renderers}
         estimatedItemSize={140}
@@ -1483,7 +1532,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         layout={{ flex: 1 }}
       />
     ),
-    [rows, contentSides.left, contentSides.right],
+    [rows, anchor, contentSides.left, contentSides.right],
   );
 
   const providerSubagentProvider =
@@ -1505,7 +1554,11 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       <TimelineContext.Provider value={actions}>
         {canUseInspector ? <SplitInspector config={inspectorConfig} /> : null}
         {/* Native keyboard avoidance: the composer (last child) rides the keyboard, the list gains inset. */}
-        <KeyboardInset anchorsToEnd layout={{ flex: 1 }} style={{ background: theme.screen }}>
+        <KeyboardInset
+          anchorsToEnd={!linkedItem}
+          layout={{ flex: 1 }}
+          style={{ background: theme.screen }}
+        >
           <NavigationBar
             minimization="automatic"
             title={{

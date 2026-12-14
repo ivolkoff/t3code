@@ -1,3 +1,4 @@
+import { openThreadLink } from "./MessageMarkdown.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
 import {
@@ -48,7 +49,16 @@ import {
 } from "@t3tools/shared/composerTrigger";
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 import { trimMessageText } from "@t3tools/shared/model";
+import {
+  messageSendState,
+  messagePreviewLabel,
+  restoreMessageLinks,
+} from "@t3tools/client-runtime/thread-reference";
+import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+import { orchestrationEnvironment } from "../../state/orchestration.ts";
+import { sanitizeComposerContextLabel } from "@t3tools/shared/composerContextReferences";
 import { msg } from "gt-i18n";
+import { messageReferenceError } from "@t3tools/client-runtime/errors";
 import * as Cause from "effect/Cause";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -82,6 +92,9 @@ import {
 } from "../../state/composerAttachments.ts";
 import {
   clearComposerDraft,
+  addComposerDraftRecord,
+  pastedMessageLinks,
+  restoreMessageSelection,
   composerDraftContext,
   freshSessionAtom,
   readComposerDraft,
@@ -648,7 +661,7 @@ export function Composer(props: {
   const chipsFor = (text: string) => {
     const result = composerChips({
       text,
-      records: readComposerDraft(composerKey).records,
+      records: [...readComposerDraft(composerKey).records, ...(queuedEdit?.context?.records ?? [])],
       skillLabels,
       modelLabels,
       theme,
@@ -677,14 +690,15 @@ export function Composer(props: {
     setTrigger((current) => (sameTrigger(current, next) ? current : next));
   };
 
-  const replaceDraft = (text: string, caret = text.length) => {
+  const replaceDraft = (text: string, caret: number | Selection = text.length) => {
     draftRef.current = text;
-    track(text, { start: caret, end: caret });
+    const range = typeof caret === "number" ? { start: caret, end: caret } : caret;
+    track(text, range);
     setDraft(text);
     setComposerDraftText(composerKey, text);
     if (text === "") setTextSize((size) => ({ ...size, expanded: false }));
     editor.current?.setDocument(
-      { text, selectionStart: caret, selectionEnd: caret },
+      { text, selectionStart: range.start, selectionEnd: range.end },
       chipsFor(text),
     );
   };
@@ -847,7 +861,16 @@ export function Composer(props: {
     setError(null);
     const sending = attachments;
     const text = trimMessageText(draftRef.current);
-    const records = composerDraftContext(composerKey, text);
+    const records = composerDraftContext(composerKey, text, queuedEdit?.context?.records);
+    const state = messageSendState(
+      appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))?.messageReferences,
+      records,
+    );
+    if (state !== "ready") {
+      if (state === "restore") replaceDraft(restoreMessageLinks(text, records));
+      setError(m(msg("Message preview unavailable. Retry or remove the link.")));
+      return;
+    }
     const approvals = props.run?.approvals ?? [];
     // A redirect's text answers its approval, so a command there is that text.
     const threadCommand =
@@ -1047,6 +1070,10 @@ export function Composer(props: {
       });
     }
     settle(failure);
+    if (result?._tag === "Failure" && messageReferenceError(Cause.squash(result.cause))) {
+      const restored = readComposerDraft(composerKey);
+      replaceDraft(restoreMessageLinks(restored.text, records));
+    }
   };
 
   const queuedFollowUp = useRef<ActiveTurnComposerAction | undefined>(undefined);
@@ -1098,12 +1125,53 @@ export function Composer(props: {
   const editorScrolls = textSize.height + 2 * TEXT_INSET > MAX_INPUT_HEIGHT;
 
   // apps/mobile's onPasteText: a paste too long for the draft becomes a text attachment.
+  const importLinks = (before: string, after: string, caret: number) => {
+    const pasted = pastedMessageLinks(before, after, caret);
+    if (!pasted) return false;
+    if (!appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))?.messageReferences) {
+      setError(m(msg("Message preview unavailable. Retry or remove the link.")));
+      return false;
+    }
+    for (const record of pasted.records)
+      if (!addComposerDraftRecord(composerKey, record)) return false;
+    replaceDraft(pasted.text, pasted.caret);
+    for (const record of pasted.records) {
+      if (record.kind !== "message") continue;
+      void executeAtomQuery(
+        appAtomRegistry,
+        orchestrationEnvironment.messagePreview({ environmentId, input: record.ref }),
+        { label: "message-preview", reportFailure: false },
+      ).then((result) => {
+        const current = readComposerDraft(composerKey);
+        if (!composerDraftContext(composerKey, current.text).includes(record)) return;
+        if (result._tag !== "Success") {
+          if (draftRef.current === current.text) {
+            replaceDraft(
+              restoreMessageLinks(current.text, [record]),
+              restoreMessageSelection(current.text, [record], selection.current) ?? undefined,
+            );
+            setError(m(msg("Message preview unavailable. Retry or remove the link.")));
+          }
+          return;
+        }
+        addComposerDraftRecord(composerKey, {
+          ...record,
+          label: sanitizeComposerContextLabel(messagePreviewLabel(result.value, m), "message"),
+          preview: result.value,
+        });
+        if (draftRef.current === current.text)
+          editor.current?.setChips(current.text, chipsFor(current.text));
+      });
+    }
+    return true;
+  };
   const pasteText = async (text: string, state: ComposerEditorState) => {
     if (!editable) return;
     const range = { start: state.selectionStart, end: state.selectionEnd };
     const insert = () => {
       const insertion = replaceTextSelection({ value: state.text, selection: range, text });
-      replaceDraft(insertion.value, insertion.cursor);
+      if (!importLinks(state.text, insertion.value, insertion.cursor))
+        replaceDraft(insertion.value, insertion.cursor);
     };
     const wouldExceedInputLimit = wouldTextPasteExceedLimit({
       valueLength: state.text.length,
@@ -1209,11 +1277,15 @@ export function Composer(props: {
     }
     const reference = collectComposerContextReferences(source)[0];
     const found = reference
-      ? readComposerDraft(composerKey).records.find(
+      ? [...readComposerDraft(composerKey).records, ...(queuedEdit?.context?.records ?? [])].find(
           (entry) => entry.contextId === reference.contextId,
         )
       : undefined;
     const record = found === undefined || "payload" in found ? undefined : found;
+    if (record?.kind === "message") {
+      openThreadLink(navigation, props.threadRef, record.ref);
+      return;
+    }
     if (record?.kind === "thread") {
       navigation.push("Thread", {
         environmentId: record.environmentId,
@@ -1509,6 +1581,7 @@ export function Composer(props: {
                     requestAnimationFrame(() => editor.current?.setSelection(end, end));
                     return;
                   }
+                  if (importLinks(draftRef.current, state.text, state.selectionStart)) return;
                   draftRef.current = state.text;
                   setDraft(state.text);
                   setComposerDraftText(composerKey, state.text);

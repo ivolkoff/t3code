@@ -1,3 +1,4 @@
+import { contextChipLabel } from "../../lib/composerChipPresentation";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { m } from "../../i18n/messages";
@@ -102,6 +103,7 @@ import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
 import {
   hasThreadLinks,
+  hostedMessageLink,
   hostedThreadLink,
   parseThreadLinkHref,
   threadLinkRefs,
@@ -480,7 +482,7 @@ export interface ThreadFeedProps {
   readonly freeze: SharedValue<boolean>;
   readonly anchorMessageId: MessageId | null;
   /** A message to scroll to once it is in the feed; see `onJumpedToMessage`. */
-  readonly jumpToMessageId?: MessageId | null;
+  readonly jumpToMessageId?: string | null;
   readonly onJumpedToMessage?: () => void;
   /** Opens the feed at this row instead of its end, when the first render holds the row. */
   readonly resumePosition?: ThreadWorkGroupScrollPosition;
@@ -2266,6 +2268,22 @@ function renderFeedEntry(
   if (entry.type === "sent-message") {
     return (
       <View className="mb-1 px-1">
+        <Text
+          accessibilityRole="button"
+          accessibilityLabel={m(msg("Copy message link"))}
+          onPress={() =>
+            copyTextWithHaptic(
+              hostedMessageLink({
+                environmentId: props.environmentId,
+                threadId: props.threadId,
+                itemId: entry.sourceItemId,
+              }),
+            )
+          }
+          className="font-t3-medium text-xs tabular-nums text-foreground-secondary"
+        >
+          {props.formatMessageTime(entry.createdAt)}
+        </Text>
         <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
           <AssistantMarkdownContent
             markdown={entry.text}
@@ -2437,6 +2455,22 @@ function renderFeedEntry(
       message.role === "assistant" &&
       props.unsettledTurnId !== null &&
       message.runId === props.unsettledTurnId;
+    const target = message.projectedItem;
+    const timeAction =
+      target && !message.streaming && target.item.status !== "pending"
+        ? {
+            accessibilityRole: "button" as const,
+            accessibilityLabel: m(msg("Copy message link")),
+            onPress: () =>
+              copyTextWithHaptic(
+                hostedMessageLink({
+                  environmentId: props.environmentId,
+                  threadId: props.threadId,
+                  itemId: target.sourceItemId,
+                }),
+              ),
+          }
+        : {};
     const showAssistantMeta =
       message.role === "assistant" &&
       props.terminalAssistantMessageIds.has(message.id) &&
@@ -2784,7 +2818,10 @@ function renderFeedEntry(
                   ·
                 </Text>
               ) : null}
-              <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
+              <Text
+                {...timeAction}
+                className="font-t3-medium text-xs tabular-nums text-foreground-secondary"
+              >
                 {entry.pendingMessage &&
                 !entry.acknowledged &&
                 entry.id !== props.pendingFoldMessageId
@@ -2873,6 +2910,14 @@ function renderFeedEntry(
           onPressPreview={props.onPressPreview}
           onPlaybackStart={props.onPlaybackStart}
         />
+        {!showAssistantMeta && !message.streaming && target ? (
+          <Text
+            {...timeAction}
+            className="font-t3-medium text-xs tabular-nums text-foreground-secondary"
+          >
+            {props.formatMessageTime(message.updatedAt)}
+          </Text>
+        ) : null}
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
             <CopyTextButton
@@ -2905,7 +2950,10 @@ function renderFeedEntry(
               buttonSize={props.replyActionSize.button}
               iconSize={props.replyActionSize.icon}
             />
-            <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
+            <Text
+              {...timeAction}
+              className="font-t3-medium text-xs tabular-nums text-foreground-secondary"
+            >
               {props.formatMessageTime(message.updatedAt)}
             </Text>
           </View>
@@ -3000,6 +3048,8 @@ function UserMessageContent(props: UserMessageContentProps) {
   const threadIcons = useThreadChipIcons(props.environmentId, liveText, props.context?.records);
   const displayLabel = (label: string, contextId: string) => {
     const record = props.context?.records.find((item) => item.contextId === contextId);
+    if (record?.kind === "message" && "preview" in record)
+      return contextChipLabel(label, true, messages, record.preview);
     return record?.kind === "review-comment" && "rangeLabel" in record
       ? reviewCommentChipLabel(label, record.rangeLabel, messages)
       : label;
@@ -3020,6 +3070,10 @@ function UserMessageContent(props: UserMessageContentProps) {
     );
     if (record?.kind === "mention" && "path" in record) {
       props.linkHandlers.onLinkPress?.(record.path);
+      return;
+    }
+    if (record?.kind === "message" && "ref" in record) {
+      openThreadLink(record.ref);
       return;
     }
     if (record?.kind === "thread" && "threadId" in record) {
@@ -3238,7 +3292,7 @@ function useThreadFeedPresentation(
   props: ThreadFeedProps,
   expandedTurnIds: ReadonlySet<RunId>,
   expandedWorkGroups: Record<string, boolean>,
-  revealedMessageId: MessageId | null,
+  revealedMessageId: string | null,
 ) {
   const [feedCache] = useState(createThreadFeedCache);
   const messages = useMessages();
@@ -3450,7 +3504,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     readonly expandedWorkGroups: Record<string, boolean>;
     readonly expandedWorkRows: Record<string, boolean>;
     readonly expandedTurnIds: ReadonlySet<RunId>;
-    readonly revealedMessageId: MessageId | null;
+    readonly revealedMessageId: string | null;
   }>({
     copiedRowId: null,
     expandedWorkGroups: {},
@@ -3743,7 +3797,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     if (parseMessageThreadLink(href)) {
       const target = resolveLinkedThread(href);
-      if (target) openThreadLink(target);
+      if (target) openThreadLink({ ...target, itemId: parseMessageThreadLink(href)?.itemId });
       return;
     }
     const workflowRun = parseWorkflowRunHref(href);

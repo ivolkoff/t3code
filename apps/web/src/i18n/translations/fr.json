@@ -1,4 +1,10 @@
 {
+  "6d9e35f578d63286": "Utilisateur",
+  "b8e1f509dbb5e05b": "Lien vers le message",
+  "6bc16c2986fda4d3": "Lien copié",
+  "6193d7c1fc20a50a": "Impossible de copier le lien",
+  "dd5281883ae7a7ff": "Copier le lien vers le message",
+  "f61f4ec8f38ef5c8": "Aperçu du message indisponible. Réessayez ou supprimez le lien.",
   "58340a699c9ec941": "Discussion annexe",
   "80b5e637e4e2b99b": "Les commentaires doivent être rattachés à une ligne du diff.",
   "ee478f4526b4ca8f": "Fil",

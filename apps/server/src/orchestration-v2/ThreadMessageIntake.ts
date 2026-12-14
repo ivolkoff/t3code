@@ -15,6 +15,7 @@ import * as Orchestrator from "./Orchestrator.ts";
 
 import * as AttachmentClaims from "./AttachmentClaims.ts";
 import { isProviderSignOutPrompt } from "./CommandPolicy.ts";
+import { verifyMessageReferences } from "./messagePreview.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 
@@ -133,6 +134,14 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
   incoming: OrchestrationV2Command,
   sender: { readonly managesProviders: boolean },
 ) {
+  if (incoming.type === "thread.create")
+    yield* verifyMessageReferences(incoming.initialMessage, incoming.commandId);
+  if (incoming.type === "message.dispatch" || incoming.type === "queued-run.edit")
+    yield* verifyMessageReferences(
+      incoming,
+      incoming.commandId,
+      incoming.type === "queued-run.edit" ? incoming : undefined,
+    );
   const command =
     incoming.type === "message.dispatch"
       ? yield* withGuestAttachments(incoming)
@@ -300,6 +309,12 @@ export const launchThread = Effect.fn("ThreadMessageIntake.launchThread")(functi
   input: ThreadLaunch.ThreadLaunchInput,
 ) {
   const launches = yield* ThreadLaunch.ThreadLaunchService;
+  yield* verifyMessageReferences(
+    input.initialMessage,
+    input.commandId,
+    undefined,
+    launches.createdRun,
+  );
   yield* AttachmentClaims.validateAttachmentLimits(input.initialMessage?.attachments ?? []);
   if (!input.initialMessage?.attachments.some(AttachmentClaims.attachmentIsPendingUpload)) {
     return yield* launches.launch(input);

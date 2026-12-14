@@ -31,6 +31,18 @@ function titles(entries: Record<string, ThreadLinkTitle>) {
 }
 
 describe("thread link chips", () => {
+  it("keeps distinct previews for two messages in the same thread", () => {
+    const links =
+      "[first](https://app.t3.codes/threads/env-a/t1?item=a) [second](https://app.t3.codes/threads/env-a/t1?item=b)";
+    const live = liveThreadLinkMarkdown(
+      links,
+      environmentId,
+      titles({ t1: "Shared" }),
+      resolve as never,
+    );
+    expect(live).toBe(links);
+    expect(threadLinkEntries(live, look)).toHaveLength(2);
+  });
   it("writes a link with its thread's current title and gives that link a chip entry", () => {
     const live = liveThreadLinkMarkdown(
       "See [old name](t3-thread://v1/t1) and <t3-thread://v1/t2>.",

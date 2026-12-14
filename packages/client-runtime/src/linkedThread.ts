@@ -33,6 +33,7 @@ import {
 
 /** A thread on a linked environment, read through the environment that holds the link. */
 export interface LinkedThreadTarget {
+  readonly itemId?: import("@t3tools/contracts").TurnItemId;
   /** The environment this client is connected to, which reads the thread over its link. */
   readonly viaEnvironmentId: EnvironmentId;
   /** The linked environment the thread lives in. */

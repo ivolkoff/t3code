@@ -35,6 +35,7 @@ import { SelectableMarkdownText } from "../../native/SelectableMarkdownText";
 import { useEnvironments } from "../../state/environments";
 import {
   buildThreadFeed,
+  messageEntryId,
   createThreadFeedCache,
   formatItemFullDetail,
   type ThreadFeedActivity,
@@ -290,9 +291,30 @@ export function LinkedThreadView(props: {
           resolve: m,
           locale,
         });
+  const linkedEntry = target.itemId ? messageEntryId(feed, target.itemId) : null;
+  const jump = useRef({ pages: 0, cursor: "", done: false });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- подгружаем страницы связанного треда до выбранной реплики
+  useEffect(() => {
+    const cursor = view?.thread.historyCursor;
+    if (
+      !view ||
+      !cursor ||
+      !target.itemId ||
+      linkedEntry ||
+      view.history.loading ||
+      view.history.failed ||
+      jump.current.done ||
+      jump.current.pages >= 20 ||
+      jump.current.cursor === cursor
+    )
+      return;
+    jump.current.pages++;
+    jump.current.cursor = cursor;
+    view.loadEarlier();
+  }, [view, target.itemId, linkedEntry]);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Follows new items only while the reader is already at the end.
-  const atEnd = useRef(true);
+  const atEnd = useRef(!target.itemId);
   const showHistoryError =
     view !== null && view.thread.historyCursor !== null && view.history.failed;
   const lastLayoutHadHistoryError = useRef(false);
@@ -458,6 +480,7 @@ export function LinkedThreadView(props: {
             };
           }}
           onScrollBeginDrag={() => {
+            jump.current.done = true;
             isDraggingRef.current = true;
             hasInitializedScrollRef.current = true;
           }}
@@ -581,9 +604,25 @@ export function LinkedThreadView(props: {
                   <T>Nothing in this thread yet.</T>
                 </Text>
               ) : null}
-              {feed.map((entry) => (
-                <LinkedThreadEntry key={entry.id} entry={entry} target={target} />
-              ))}
+              {feed.map((entry) =>
+                entry.id === linkedEntry ? (
+                  <View
+                    key={entry.id}
+                    className="rounded-md bg-muted"
+                    onLayout={({ nativeEvent }) => {
+                      if (!jump.current.done) {
+                        jump.current.done = true;
+                        atEnd.current = false;
+                        scroll.current?.scrollTo({ y: nativeEvent.layout.y, animated: false });
+                      }
+                    }}
+                  >
+                    <LinkedThreadEntry entry={entry} target={target} />
+                  </View>
+                ) : (
+                  <LinkedThreadEntry key={entry.id} entry={entry} target={target} />
+                ),
+              )}
               {failure === null ? null : <FailureCard failure={failure} stale onRetry={retry} />}
             </>
           )}
@@ -643,6 +682,7 @@ export function LinkedThreadSheet({ route }: StaticScreenProps<LinkedThreadRoute
     <LinkedThreadView
       key={`${viaEnvironmentId}:${environmentId}:${threadId}`}
       target={{
+        ...(route.params.itemId ? { itemId: route.params.itemId } : {}),
         viaEnvironmentId: EnvironmentId.make(viaEnvironmentId),
         environmentId: EnvironmentId.make(environmentId),
         threadId: ThreadId.make(threadId),

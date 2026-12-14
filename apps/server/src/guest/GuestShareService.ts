@@ -1,3 +1,4 @@
+import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
   type ChatAttachment,
   ChatAttachmentId,
@@ -226,7 +227,31 @@ const threadOf = (event: OrchestrationV2DomainEvent): OrchestrationV2AppThread |
 };
 
 /** A guest sees that a file changed, never the text of the change, whatever its status. */
+import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import type { OrchestrationMessageContext } from "@t3tools/contracts";
+function redactGuestMessageReferences<
+  T extends { text: string; context?: OrchestrationMessageContext | undefined },
+>(message: T): T {
+  const context = message.context;
+  if (!context?.records.some((r) => r.kind === "message")) return message;
+  return {
+    ...message,
+    text: replaceComposerContextReferences(message.text, (r) =>
+      r.kind === "message" ? "Message link" : r.source,
+    ),
+    context: { ...context, records: context.records.filter((r) => r.kind !== "message") },
+  };
+}
 const withoutFileText = (item: OrchestrationV2TurnItem): OrchestrationV2TurnItem => {
+  if (item.type === "user_message") return redactGuestMessageReferences(item);
+  if (
+    item.type === "dynamic_tool" &&
+    (resolveT3McpToolId(item.toolName) === "t3_thread_read" ||
+      (item.toolName === "execute" && JSON.stringify(item.input)?.includes("t3_thread_read")))
+  ) {
+    const { output: _output, outputOmitted: _omitted, viewedImagePath: _image, ...shown } = item;
+    return { ...shown, title: null, input: {} };
+  }
   if (item.type !== "file_change") return item;
   const { diffStr: _diff, oldStr: _old, newStr: _new, ...shown } = item;
   return shown;
@@ -599,7 +624,15 @@ const make = Effect.gen(function* () {
           const shown =
             item.event.type === "turn-item.updated"
               ? { ...item, event: { ...item.event, payload: withoutFileText(item.event.payload) } }
-              : item;
+              : item.event.type === "message.updated"
+                ? {
+                    ...item,
+                    event: {
+                      ...item.event,
+                      payload: redactGuestMessageReferences(item.event.payload),
+                    },
+                  }
+                : item;
           const updated = threadOf(item.event);
           const view = updated === null ? null : viewOf(updated);
           return view === null
@@ -621,6 +654,7 @@ const make = Effect.gen(function* () {
       snapshotSequence: snapshot.snapshotSequence,
       projection: projectThreadProjectionForWire({
         ...snapshot.projection,
+        messages: snapshot.projection.messages.map(redactGuestMessageReferences),
         turnItems: snapshot.projection.turnItems.map(withoutFileText),
         visibleTurnItems: snapshot.projection.visibleTurnItems.map(rowWithoutFileText),
       }),
@@ -733,7 +767,11 @@ const make = Effect.gen(function* () {
       share.id,
       page.items.map((row) => row.item),
     );
-    return { ...page, items: page.items.map(rowWithoutFileText) };
+    return {
+      ...page,
+      ...(page.messages ? { messages: page.messages.map(redactGuestMessageReferences) } : {}),
+      items: page.items.map(rowWithoutFileText),
+    };
   });
 
   const commandOutput = Effect.fn("GuestShareService.commandOutput")(function* (
