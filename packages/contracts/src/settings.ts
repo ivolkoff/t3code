@@ -194,6 +194,9 @@ export const PanelAnimationDurationMs = Schema.Int.check(
 export type PanelAnimationDurationMs = typeof PanelAnimationDurationMs.Type;
 const DEFAULT_PANEL_ANIMATION_DURATION_MS: PanelAnimationDurationMs = 0;
 
+export const MIN_USAGE_LIMIT_BAR_HEIGHT = 16;
+export const MAX_USAGE_LIMIT_BAR_HEIGHT = 48;
+
 export const MIN_INTERFACE_FONT_SIZE = 12;
 export const MAX_INTERFACE_FONT_SIZE = 20;
 export const InterfaceFontSize = Schema.Int.check(
@@ -510,6 +513,9 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),
   usageLimitsShowUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  usageLimitBarHeight: Schema.Int.check(
+    Schema.isBetween({ minimum: MIN_USAGE_LIMIT_BAR_HEIGHT, maximum: MAX_USAGE_LIMIT_BAR_HEIGHT }),
+  ).pipe(Schema.withDecodingDefault(Effect.succeed(32))),
   effortDisplay: EffortDisplay.pipe(Schema.withDecodingDefault(Effect.succeed("label" as const))),
   loadBalancingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   loadBalancingWeights: LoadBalancingWeights.pipe(Schema.withDecodingDefault(Effect.succeed({}))),

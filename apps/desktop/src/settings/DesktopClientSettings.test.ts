@@ -60,6 +60,7 @@ const clientSettings: ClientSettings = {
   sidebarThreadSortOrder: "created_at",
   boringSidebarEnabled: false,
   threadDetailsUsageEnabled: false,
+  usageLimitBarHeight: 20,
   threadDetailsItems: {},
   threadDetailsOrder: [],
   sidebarRowLayout: {},
