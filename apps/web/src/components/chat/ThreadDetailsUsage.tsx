@@ -507,9 +507,8 @@ function LimitRow({
         : left - timeLeft
       : paceReservePercent(window, now);
   const timing = [
-    reserve === null ? null : `${gt`Even pace`}: ${formatPaceReserve(reserve)}`,
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
+    pace && reserve !== null && timeLeft !== null
+      ? `${m(PACE_LABEL[pace])} ${formatPaceReserve(reserve)} · ${gt`${{ timeLeft }}% of the window left`}`
       : null,
     reset
       ? accounts > 1 && next
