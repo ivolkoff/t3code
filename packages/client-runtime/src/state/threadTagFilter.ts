@@ -8,7 +8,7 @@ import {
   threadTagKey,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { mFallback, msg, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 
 import { threadKey } from "./entities.ts";
 
@@ -164,7 +164,7 @@ export type ThreadTagInput =
 export function validateThreadTag(
   input: string,
   own: ReadonlyArray<string>,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ThreadTagInput {
   const tag = input.trim();
   if (tag === "") return { kind: "empty" };

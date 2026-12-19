@@ -3,6 +3,7 @@ import { T, useGT } from "gt-react";
 import { SettingsIcon } from "lucide-react";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { commandForProjectScript } from "../../projectScripts";
+import { textDirection } from "../../textDirection";
 import { ScriptIcon } from "../projectScriptEditor";
 import { Button } from "../ui/button";
 import { SettingsRow } from "./settingsLayout";
@@ -38,7 +39,9 @@ export function ProjectActionsList({
               iconName={script.iconName}
               className="size-4 shrink-0 text-muted-foreground"
             />
-            <span className="min-w-0 truncate">{script.name}</span>
+            <span dir={textDirection(script.name)} className="min-w-0 truncate">
+              {script.name}
+            </span>
             {script.runOnWorktreeCreate ? (
               <span className="shrink-0 rounded-sm border border-border/60 px-1.5 py-px text-2xs font-normal text-muted-foreground">
                 {gt({ context: "badge, action runs when a worktree is created" })`setup`}

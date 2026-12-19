@@ -112,6 +112,10 @@ const matchesHostPattern = (pattern: string, hostname: string): boolean => {
   return new RegExp(`^${source}$`, "u").test(hostname);
 };
 
+// A Chrome User-Agent from a browser without Chrome's brands gets Google's full sign-in flow, which
+// rejects this browser as embedded after the email step. The Electron User-Agent gets the lite flow.
+const isGoogleSignInUrl = (url: string): boolean => url.startsWith("https://accounts.google.com/");
+
 const GREASE_CHARS = [" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_"];
 const GREASE_VERSIONS = ["8", "99", "24"];
 
@@ -1043,6 +1047,7 @@ ${{ url: truncateForPrompt(url) }}`),
             },
           );
           const clientHints = lowEntropyClientHints(process.versions.chrome, platform);
+          const electronUserAgent = session.defaultSession.getUserAgent();
           // Electron adds client hints to subresources only; sites that compare them across a session reject navigations without them.
           browserSession.webRequest.onBeforeSendHeaders(
             { urls: ["http://*/*", "https://*/*"] },
@@ -1110,6 +1115,10 @@ ${{ url: truncateForPrompt(url) }}`),
                     ?.once("destroyed", () => documentDevices.delete(webContentsId));
                 }
                 documentDevices.set(webContentsId, { url, presetId: device?.presetId ?? null });
+              }
+              if (userAgentHeader !== undefined && isGoogleSignInUrl(url)) {
+                headers[userAgentHeader] = electronUserAgent;
+                changed = true;
               }
               callback(changed ? { requestHeaders: headers } : {});
             },

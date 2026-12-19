@@ -4,7 +4,7 @@ import {
   type ThreadTagStyle,
   threadTagKey,
 } from "@t3tools/contracts";
-import { mFallback, msg, type M, type Msg } from "gt-i18n";
+import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 import { collectThreadTags } from "./threadTagFilter.ts";
 
@@ -68,7 +68,7 @@ const THREAD_TAG_COLOR_LABELS: Record<ThreadTagColor, string | Msg> = {
   pink: msg({ context: "tag color" })`pink`,
 };
 
-export const threadTagColorLabel = (color: ThreadTagColor, resolve: M = mFallback) =>
+export const threadTagColorLabel = (color: ThreadTagColor, resolve: M = mSource) =>
   resolve(THREAD_TAG_COLOR_LABELS[color]);
 
 const PRESET_THREAD_TAGS: ReadonlyArray<{

@@ -1,3 +1,4 @@
+import { makeForegroundWorkTracker } from "../orchestration-v2/foregroundWork.ts";
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
 import type {
   EnvironmentId,
@@ -415,6 +416,7 @@ const make = Effect.gen(function* () {
   );
   // Prime before reading events: the stream delivers committed events, so a snapshot taken on
   // arrival would already hold the state the first event created.
+  const isForegroundItem = makeForegroundWorkTracker();
   yield* forkParked(
     worker
       .enqueue(null)
@@ -422,7 +424,9 @@ const make = Effect.gen(function* () {
         Effect.andThen(worker.drain),
         Effect.andThen(
           Stream.runForEach(threads.streamDomainEvents, (event) =>
-            shouldPublishAgentAwarenessEvent(event) ? enqueueThread(event.threadId) : Effect.void,
+            shouldPublishAgentAwarenessEvent(event, isForegroundItem(event))
+              ? enqueueThread(event.threadId)
+              : Effect.void,
           ),
         ),
       ),

@@ -147,7 +147,7 @@ function ThreadTagsList({ environmentId }: { readonly environmentId: Environment
       toastManager.add({
         type: "error",
         title: pending.kind === "rename" ? gt`Could not rename tag` : gt`Could not delete tag`,
-        description: formatEnvironmentQueryError(result.cause),
+        description: formatEnvironmentQueryError(result.cause, messages),
       });
     }
   };

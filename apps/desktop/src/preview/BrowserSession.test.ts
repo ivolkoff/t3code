@@ -50,7 +50,13 @@ const electronApp = vi.hoisted(() => ({
   userAgentFallback: "",
   preferredSystemLanguages: [] as string[],
 }));
-const defaultSession = vi.hoisted(() => ({ setUserAgent: vi.fn() }));
+const defaultSession = vi.hoisted(() => {
+  const setUserAgent = vi.fn<(userAgent: string) => void>();
+  return {
+    setUserAgent,
+    getUserAgent: () => setUserAgent.mock.lastCall?.[0] ?? electronApp.userAgentFallback,
+  };
+});
 
 vi.mock("electron", () => ({
   app: {
@@ -301,6 +307,12 @@ describe("BrowserSession", () => {
         // Qrator-challenged sign-ins fail the reduced Chrome User-Agent and accept the app's own.
         assert.deepStrictEqual(
           send("https://login.mts.ru/", { "User-Agent": chromeUserAgent }, "mainFrame"),
+          { requestHeaders: { "User-Agent": nativeUserAgent } },
+        );
+        assert.deepStrictEqual(
+          send("https://accounts.google.com/v3/signin/identifier", {
+            "User-Agent": chromeUserAgent,
+          }),
           { requestHeaders: { "User-Agent": nativeUserAgent } },
         );
       }

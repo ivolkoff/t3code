@@ -3,10 +3,9 @@ import { hostedMessageLink } from "@t3tools/shared/threadLinks";
 import { messageReferenceError } from "@t3tools/client-runtime/errors";
 import { restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
 import { useAtomValue } from "@effect/atom-react";
-import { openAssistantCitation } from "../lib/assistantCitationNavigation";
+import { openAssistantCitation, useSideChatParentId } from "../lib/assistantCitationNavigation";
 import { useConnectedEnvironmentIds } from "../state/environments";
 import { useLinkedEnvironments } from "../state/peerLinks";
-import { useThreadShell } from "../state/entities";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { useEffect } from "react";
@@ -74,7 +73,7 @@ export function MessageLinkChip({
   const gt = useGT();
   const { preview, ref } = record;
   const navigate = useNavigate();
-  const shell = useThreadShell(ref);
+  const parentThreadId = useSideChatParentId(ref);
   const connected = useConnectedEnvironmentIds().includes(ref.environmentId);
   const linked = useLinkedEnvironments(
     !connected && via && via !== ref.environmentId ? via : null,
@@ -103,7 +102,7 @@ export function MessageLinkChip({
           });
           return;
         }
-        openAssistantCitation(navigate, ref, shell);
+        openAssistantCitation(navigate, ref, parentThreadId);
       }}
       data-markdown-copy={hostedMessageLink(ref)}
       className="inline-flex max-w-full flex-col rounded-md border border-border bg-muted/50 px-2 py-1 align-middle text-xs no-underline hover:bg-muted"

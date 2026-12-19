@@ -11,13 +11,13 @@ import {
 import { hostedThreadLink } from "@t3tools/shared/threadLinks";
 
 import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
 import type { M } from "gt-i18n";
 
 export function messagePreviewLabel(
   preview: import("@t3tools/contracts").MessagePreview,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const time = formatMessageTimestamp(preview.timestamp);
   const author = preview.author === "User" ? resolve(msg("User")) : resolve(msg("Agent"));
@@ -63,7 +63,7 @@ export function threadChipCopyTarget(
   threadRef: ScopedThreadRef,
   title: string,
   hostedAppUrl?: string,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ThreadReferenceCopyTarget {
   const record = threadContextRecord(threadRef, title);
   return {
@@ -87,7 +87,7 @@ export function resolveThreadReferenceCopyTarget(
     readonly linkedPullRequestUrl?: string | null;
     readonly hostedAppUrl?: string;
   },
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ThreadReferenceCopyTarget | null {
   if (input.openPanelPullRequestUrl === null) return null;
   const pullRequestUrl =
