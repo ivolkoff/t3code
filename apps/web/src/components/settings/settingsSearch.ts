@@ -430,6 +430,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "usage-limit-bar-height",
+    title: msg("Usage limit bar height"),
+    to: "/settings/appearance",
+    searchTerms: [msg("thread details weekly quota compact")],
+  },
+  {
     id: "sidebar-row-layout",
     title: msg("Sidebar thread rows"),
     to: "/settings/appearance",

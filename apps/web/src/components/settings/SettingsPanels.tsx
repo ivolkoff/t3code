@@ -520,6 +520,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
     ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
+    ...(settings.usageLimitBarHeight !== DEFAULT_UNIFIED_SETTINGS.usageLimitBarHeight
+      ? [gt`Usage limit bar height`]
+      : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
       ? [gt`Time format`]
       : []),
@@ -723,6 +726,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       mathRenderingEnabled: DEFAULT_UNIFIED_SETTINGS.mathRenderingEnabled,
       language: DEFAULT_UNIFIED_SETTINGS.language,
       usageLimitsShowUsed: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed,
+      usageLimitBarHeight: DEFAULT_UNIFIED_SETTINGS.usageLimitBarHeight,
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,

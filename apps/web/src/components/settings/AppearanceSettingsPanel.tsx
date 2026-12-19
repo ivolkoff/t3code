@@ -11,9 +11,11 @@ import {
   MAX_APPEARANCE_CONTRAST,
   MAX_GLASS_OPACITY,
   MAX_PANEL_ANIMATION_DURATION_MS,
+  MAX_USAGE_LIMIT_BAR_HEIGHT,
   MIN_APPEARANCE_CONTRAST,
   MIN_GLASS_OPACITY,
   MIN_PANEL_ANIMATION_DURATION_MS,
+  MIN_USAGE_LIMIT_BAR_HEIGHT,
 } from "@t3tools/contracts/settings";
 import {
   resolveSidebarStageBackdropVariant,
@@ -93,6 +95,14 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
+function sliderStyle(value: number, min: number, max: number) {
+  const ratio = (value - min) / (max - min);
+  return {
+    "--settings-slider-progress": `${ratio * 100}%`,
+    "--settings-slider-fill-offset": `${0.5 - ratio}rem`,
+  } as CSSProperties;
+}
+
 export function AppearanceSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const {
@@ -134,26 +144,8 @@ export function AppearanceSettingsPanel() {
     : environmentStageVariant
       ? gt`Choose how Dev and Nightly environments are identified.`
       : gt`Show Dev or Nightly artwork in the sidebar header.`;
-  const glassOpacityRatio =
-    (settings.glassOpacity - MIN_GLASS_OPACITY) / (MAX_GLASS_OPACITY - MIN_GLASS_OPACITY);
-  const glassOpacitySliderStyle = {
-    "--settings-slider-progress": `${glassOpacityRatio * 100}%`,
-    "--settings-slider-fill-offset": `${0.5 - glassOpacityRatio}rem`,
-  } as CSSProperties;
-  const appearanceContrastRatio =
-    (settings.appearanceContrast - MIN_APPEARANCE_CONTRAST) /
-    (MAX_APPEARANCE_CONTRAST - MIN_APPEARANCE_CONTRAST);
-  const appearanceContrastSliderStyle = {
-    "--settings-slider-progress": `${appearanceContrastRatio * 100}%`,
-    "--settings-slider-fill-offset": `${0.5 - appearanceContrastRatio}rem`,
-  } as CSSProperties;
-  const panelAnimationDurationRatio =
-    (settings.panelAnimationDurationMs - MIN_PANEL_ANIMATION_DURATION_MS) /
-    (MAX_PANEL_ANIMATION_DURATION_MS - MIN_PANEL_ANIMATION_DURATION_MS);
-  const panelAnimationDurationSliderStyle = {
-    "--settings-slider-progress": `${panelAnimationDurationRatio * 100}%`,
-    "--settings-slider-fill-offset": `${0.5 - panelAnimationDurationRatio}rem`,
-  } as CSSProperties;
+  const barHeight = settings.usageLimitBarHeight;
+  const barHeightSetting = searchableSetting("usage-limit-bar-height");
 
   return (
     <SettingsPageContainer>
@@ -216,7 +208,11 @@ export function AppearanceSettingsPanel() {
                   }
                 }}
                 step={5}
-                style={appearanceContrastSliderStyle}
+                style={sliderStyle(
+                  settings.appearanceContrast,
+                  MIN_APPEARANCE_CONTRAST,
+                  MAX_APPEARANCE_CONTRAST,
+                )}
                 type="range"
                 value={settings.appearanceContrast}
               />
@@ -262,7 +258,7 @@ export function AppearanceSettingsPanel() {
                   }
                 }}
                 step={5}
-                style={glassOpacitySliderStyle}
+                style={sliderStyle(settings.glassOpacity, MIN_GLASS_OPACITY, MAX_GLASS_OPACITY)}
                 type="range"
                 value={settings.glassOpacity}
               />
@@ -365,6 +361,56 @@ export function AppearanceSettingsPanel() {
           }
         />
         <ThreadDetailsItemsRow />
+        <SettingsRow
+          {...barHeightSetting}
+          devicePreference
+          description={gt`Set the height of usage bars in thread details.`}
+          resetAction={
+            barHeight !== DEFAULT_UNIFIED_SETTINGS.usageLimitBarHeight ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset usage limit bar height to default`}
+                onClick={() =>
+                  updateSettings({
+                    usageLimitBarHeight: DEFAULT_UNIFIED_SETTINGS.usageLimitBarHeight,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <div className="flex h-12 w-full items-center gap-3 sm:w-52">
+              <output
+                className="relative isolate flex min-w-16 items-center justify-center overflow-hidden rounded-md bg-foreground/[0.035] px-2 font-mono text-xs font-medium tabular-nums"
+                htmlFor="usage-limit-bar-height-input"
+                style={{ minHeight: barHeight }}
+              >
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 start-0 -z-10 w-1/2 bg-foreground/10"
+                />
+                {barHeight} px
+              </output>
+              <input
+                id="usage-limit-bar-height-input"
+                type="range"
+                className="settings-slider min-w-0 flex-1"
+                aria-label={barHeightSetting.title}
+                aria-valuetext={`${barHeight} px`}
+                min={MIN_USAGE_LIMIT_BAR_HEIGHT}
+                max={MAX_USAGE_LIMIT_BAR_HEIGHT}
+                value={barHeight}
+                style={sliderStyle(
+                  barHeight,
+                  MIN_USAGE_LIMIT_BAR_HEIGHT,
+                  MAX_USAGE_LIMIT_BAR_HEIGHT,
+                )}
+                onChange={(event) =>
+                  updateSettings({ usageLimitBarHeight: event.currentTarget.valueAsNumber })
+                }
+              />
+            </div>
+          }
+        />
         <SidebarRowLayoutRow />
         <SettingsRow
           {...searchableSetting("effort-display")}
@@ -461,7 +507,11 @@ export function AppearanceSettingsPanel() {
                       }
                     }}
                     step={25}
-                    style={panelAnimationDurationSliderStyle}
+                    style={sliderStyle(
+                      settings.panelAnimationDurationMs,
+                      MIN_PANEL_ANIMATION_DURATION_MS,
+                      MAX_PANEL_ANIMATION_DURATION_MS,
+                    )}
                     type="range"
                     value={settings.panelAnimationDurationMs}
                   />
