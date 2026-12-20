@@ -10831,6 +10831,7 @@
   "c881c77ced4aa81e": ["Contexte : ", ["usedTokens"], " tokens utilisés"],
   "e284d76bb8a2f715": [["used"], " tokens sur ", ["max"]],
   "95937b8d260b6a03": [["timeLeft"], " % de la fenêtre restant"],
+  "167d2f02c9a0f1d7": "Temps restant",
   "faee49a94a7f52f7": ["Réinitialisation dans ", ["duration"], " · ", ["time"]],
   "97e259062514b692": [["left"], " % restant"],
   "b2623d5adf5b4887": [["label"], " : ", ["left"], " % restant"],
