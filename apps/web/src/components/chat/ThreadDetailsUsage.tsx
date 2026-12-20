@@ -506,10 +506,11 @@ function LimitRow({
         ? null
         : left - timeLeft
       : paceReservePercent(window, now);
-  const timing = [
+  const paceDetails =
     pace && reserve !== null && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} ${formatPaceReserve(reserve)} · ${gt`${{ timeLeft }}% of the window left`}`
-      : null,
+      ? { label: m(PACE_LABEL[pace]), reserve: formatPaceReserve(reserve), timeLeft }
+      : null;
+  const timing = [
     reset
       ? accounts > 1 && next
         ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
@@ -518,7 +519,6 @@ function LimitRow({
     sourceLabels.length > 0 ? gt`From ${{ sources: sourceLabels.join(", ") }}` : null,
   ].filter((detail) => detail !== null);
   const account = identity || accountLabel;
-  const details = account ? [account, ...timing] : timing;
   const title = showUsed
     ? accounts > 1
       ? gt`${{ label: window.label }}: ${{ used: displayed }}% used across ${{ accounts }} accounts`
@@ -538,6 +538,12 @@ function LimitRow({
             // A description is only read on focus, so NVDA browse mode would skip these details.
             aria-label={[
               accounts > 1 ? title : gt`${{ label: window.label }}: ${{ value: ariaValue }}`,
+              ...(paceDetails
+                ? [
+                    `${paceDetails.label} ${paceDetails.reserve}`,
+                    gt`${{ timeLeft: paceDetails.timeLeft }}% of the window left`,
+                  ]
+                : []),
               ...timing,
               ...(account ? [account] : []),
             ].join(". ")}
@@ -592,12 +598,21 @@ function LimitRow({
         </span>
       </TooltipTrigger>
       <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
-        <div className="flex flex-col gap-0.5 text-muted-foreground">
-          <span className="text-foreground">{title}</span>
-          {details.map((detail) => (
+        <div className="flex min-w-0 flex-col gap-1 text-muted-foreground tabular-nums">
+          <span className="font-medium text-foreground">{title}</span>
+          {account ? <span>{account}</span> : null}
+          {paceDetails ? (
+            <dl className="grid grid-cols-[1fr_max-content] gap-x-4 gap-y-0.5">
+              <dt>{paceDetails.label}</dt>
+              <dd className="text-end font-medium text-foreground">{paceDetails.reserve}</dd>
+              <dt>{gt`Time left`}</dt>
+              <dd className="text-end font-medium text-foreground">{paceDetails.timeLeft}%</dd>
+            </dl>
+          ) : null}
+          {timing.map((detail) => (
             <span key={detail}>{detail}</span>
           ))}
-          <span>{gt`Open usage`}</span>
+          <span className="border-t border-border/60 pt-1">{gt`Open usage`}</span>
         </div>
       </TooltipPopup>
     </Tooltip>
