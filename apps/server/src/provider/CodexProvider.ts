@@ -9,7 +9,9 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
 import * as RcMap from "effect/RcMap";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Schedule from "effect/Schedule";
@@ -24,6 +26,8 @@ import * as CodexErrors from "effect-codex-app-server/errors";
 import type {
   CodexSettings,
   CustomModelSetting,
+  ProviderInstanceId,
+  ServerSettings,
   ServerProvider,
   ServerProviderState,
   ModelCapabilities,
@@ -33,6 +37,7 @@ import type {
 } from "@t3tools/contracts";
 import {
   PREFERRED_DEFAULT_CODEX_MODELS,
+  resolveProviderInstanceEnabled,
   RuntimeMode,
   ServerSettingsError,
 } from "@t3tools/contracts";
@@ -1393,10 +1398,27 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
   });
 });
 
-// Each check starts a codex app-server whose startup work outlives the probe. Healthy and
-// signed-out instances update from turns, auth watches and explicit refreshes instead.
+// Each full check starts a codex app-server whose startup work outlives the probe.
 export const shouldRefreshCodexProviderOnInterval = (snapshot: ServerProvider): boolean =>
   snapshot.auth.status !== "unauthenticated" &&
   (snapshot.status !== "ready" || snapshot.usageLimits?.unavailable?.reason === "probeFailed");
+
+// Claude turns never send Codex's account/rateLimits/updated notification.
+export const isLinkedCodexLimitSource = (
+  settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">,
+  instanceId: ProviderInstanceId,
+): boolean =>
+  Record.some(
+    settings.providerInstances,
+    (instance, id) =>
+      instance.driver === "claudeAgent" &&
+      Predicate.hasProperty(instance.config, "usageLimitSourceInstanceId") &&
+      instance.config.usageLimitSourceInstanceId === instanceId &&
+      (resolveProviderInstanceEnabled(instance) ||
+        Record.some(
+          settings.projectSettingsOverrides,
+          (project) => project?.providerInstances?.[id]?.enabled === true,
+        )),
+  );
 
 export { makePendingCodexProvider };

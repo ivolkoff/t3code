@@ -1,6 +1,11 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { CodexSettings } from "@t3tools/contracts";
+import {
+  CodexSettings,
+  ProjectId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -20,11 +25,31 @@ import {
   codexCustomEndpoint,
   codexRoutesSpendNativeQuota,
   codexSupportedRuntimeModes,
+  isLinkedCodexLimitSource,
   makeCodexSkillsProbe,
   mapCodexModelCapabilities,
 } from "./CodexProvider.ts";
 
 const defaultCodexSettings = Schema.decodeSync(CodexSettings)({});
+
+it("polls only the Codex account linked to an enabled Claude instance", () => {
+  const codex = ProviderInstanceId.make("codex-work");
+  const claude = ProviderInstanceId.make("claude-gateway");
+  const gateway = {
+    driver: ProviderDriverKind.make("claudeAgent"),
+    config: { usageLimitSourceInstanceId: codex },
+  };
+  const settings = { providerInstances: { [claude]: gateway }, projectSettingsOverrides: {} };
+  assert.isTrue(isLinkedCodexLimitSource(settings, codex));
+  assert.isFalse(isLinkedCodexLimitSource(settings, ProviderInstanceId.make("codex")));
+
+  const providerInstances = { [claude]: { ...gateway, enabled: false } };
+  assert.isFalse(isLinkedCodexLimitSource({ ...settings, providerInstances }, codex));
+  const projectSettingsOverrides = {
+    [ProjectId.make("project")]: { providerInstances: { [claude]: { enabled: true } } },
+  };
+  assert.isTrue(isLinkedCodexLimitSource({ providerInstances, projectSettingsOverrides }, codex));
+});
 
 function makeFakeCodexAppServers() {
   const helpers: Array<{
