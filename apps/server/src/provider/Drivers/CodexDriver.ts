@@ -37,6 +37,7 @@ import { ProviderDriverError } from "../Errors.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
 import {
   checkCodexProviderStatus,
+  isLinkedCodexLimitSource,
   makeCodexAppServerHelper,
   makePendingCodexProvider,
   makeCodexSkillsProbe,
@@ -355,6 +356,11 @@ export const CodexDriver: ProviderDriver<
       streamSettings: snapshotSettings.streamSettings,
       haveSettingsChanged: haveProviderSnapshotSettingsChanged,
       refreshOnInterval: shouldRefreshCodexProviderOnInterval,
+      refreshUsageOnInterval: host.settings.get.pipe(
+        Effect.map((settings) => isLinkedCodexLimitSource(settings, instanceId)),
+        Effect.orElseSucceed(() => false),
+        Effect.flatMap((linked) => (linked ? checkUsageLimits : Effect.undefined)),
+      ),
       initialSnapshot: (settings) =>
         Effect.zipWith(
           makePendingCodexProvider(settings.provider),
