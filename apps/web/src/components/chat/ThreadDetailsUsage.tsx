@@ -45,7 +45,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { AccountChip, accountInitials } from "../usage/UsageLimitsPooled";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
-import { formatContextWindowCompactionMessage } from "./compaction.logic";
+import { CONTEXT_SAFE_ZONE_TOKENS, formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { THREAD_DETAILS_PANEL_CHEVRON_CLASS } from "./threadDetailsPanelStyles";
@@ -356,10 +356,11 @@ function UsageAccessRow({
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
 export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
-  const used =
+  const fill =
     maxTokens !== null && usage.usedPercentage !== null
-      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
+      ? Math.max(0, Math.min(100, usage.usedPercentage))
       : null;
+  const used = fill === null ? null : Math.round(fill);
   const threshold = usage.autoCompactThreshold ?? null;
   const { inputTokens = null, cachedInputTokens = null, outputTokens = null } = usage;
   const tick =
@@ -370,6 +371,10 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
   const m = useMessages();
   const locale = useFormattingLocale();
   const usedTokens = formatContextWindowTokens(usage.usedTokens, locale);
+  const compaction =
+    threshold !== null && threshold > 0
+      ? formatContextWindowCompactionMessage(threshold, m, locale)
+      : null;
   // NVDA splits browse mode lines at 100 characters, so the spoken details stay shorter than the tooltip.
   const description = [
     maxTokens !== null
@@ -386,11 +391,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
     outputTokens !== null
       ? gt`Output: ${{ tokens: formatContextWindowTokens(outputTokens, locale) }}`
       : null,
-    threshold !== null && threshold > 0
-      ? gt({
-          context: "token count at which the context is compacted automatically",
-        })`Compacts at ${{ tokens: formatContextWindowTokens(threshold, locale) }}`
-      : null,
+    compaction,
   ].filter((detail) => detail !== null);
   return (
     <ThreadDetailsSection
@@ -402,7 +403,10 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
         <UsageRow
           label={gt({ context: "context window row label" })`Context`}
-          fill={used}
+          fill={fill}
+          safeZone={
+            maxTokens === null ? null : Math.min(100, (CONTEXT_SAFE_ZONE_TOKENS / maxTokens) * 100)
+          }
           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
           tick={tick}
           muted
@@ -437,11 +441,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
                   {gt`Output: ${{ tokens: outputTokens.toLocaleString(locale) }}`}
                 </span>
               ) : null}
-              {threshold !== null && threshold > 0 ? (
-                <span className="text-muted-foreground">
-                  {formatContextWindowCompactionMessage(threshold, m, locale)}
-                </span>
-              ) : null}
+              {compaction ? <span className="text-muted-foreground">{compaction}</span> : null}
             </>
           }
         />
@@ -649,6 +649,7 @@ export function UsageRow({
   fill,
   tone,
   tick = null,
+  safeZone = null,
   value,
   ariaValue = value,
   description = [],
@@ -662,6 +663,7 @@ export function UsageRow({
   readonly tone: UsageTone;
   /** A marker on the bar, from 0 to 100. */
   readonly tick?: number | null;
+  readonly safeZone?: number | null;
   readonly value: string;
   readonly ariaValue?: string;
   /** Tooltip details a screen reader reads after the value, as part of the row's name. */
@@ -698,7 +700,7 @@ export function UsageRow({
         </span>
         {fill !== null ? (
           <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
-            {fill > 0 ? (
+            {fill > (safeZone ?? 0) ? (
               <span
                 className={cn(
                   "absolute inset-y-0 left-0 rounded-full",
@@ -711,8 +713,22 @@ export function UsageRow({
                         ? "bg-muted-foreground"
                         : "bg-foreground/80",
                 )}
-                style={{ width: `max(${fill}%, 6px)` }}
+                style={{ width: `max(${fill}%, ${safeZone === null ? 6 : 1}px)` }}
               />
+            ) : null}
+            {safeZone !== null ? (
+              <>
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 rounded-l-full bg-success/35 forced-colors:outline"
+                  style={{ width: `${safeZone}%` }}
+                />
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 rounded-l-full bg-success forced-colors:bg-[Highlight]"
+                  style={{ width: `${Math.min(fill, safeZone)}%` }}
+                />
+              </>
             ) : null}
             {tick !== null ? (
               <span

@@ -2,6 +2,7 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
+import { formatContextWindowTokens } from "../../lib/contextWindow";
 import {
   resolveSelectableProviderInstanceEntry,
   type ProviderInstanceEntry,
@@ -37,15 +38,17 @@ export function hasAvailableCompactionProvider(input: {
   );
 }
 
+export const CONTEXT_SAFE_ZONE_TOKENS = 20_000;
+
 export function formatContextWindowCompactionMessage(
   autoCompactThreshold?: number | null,
   resolve: MessageResolver = mSource,
   locale?: string,
 ): string {
   if (typeof autoCompactThreshold === "number" && autoCompactThreshold > 0) {
-    return resolve(
-      msg`Compacts automatically at about ${{ tokens: autoCompactThreshold.toLocaleString(locale) }} tokens.`,
-    );
+    const tokens = formatContextWindowTokens(autoCompactThreshold, locale).toUpperCase();
+    const safeZone = formatContextWindowTokens(CONTEXT_SAFE_ZONE_TOKENS, locale).toUpperCase();
+    return resolve(msg`Auto-compact: ~${{ tokens }} (${{ safeZone }} safe zone)`);
   }
   return resolve(msg("Context compacts automatically when needed."));
 }
