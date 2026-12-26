@@ -1,13 +1,14 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, describe, expect, it } from "@effect/vitest";
-import {
-  ThreadId,
-  type TerminalAttachStreamEvent,
-  type TerminalEvent,
-  type TerminalMetadataStreamEvent,
-  type TerminalOpenInput,
-  type TerminalSessionSnapshot,
-} from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  TerminalAttachStreamEvent,
+  TerminalEvent,
+  TerminalMetadataStreamEvent,
+  TerminalOpenInput,
+  TerminalSessionSnapshot,
+} from "@t3tools/contracts/terminal";
+
 import {
   projectScriptCwd,
   projectScriptRuntimeEnv,
@@ -19,7 +20,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as TerminalManager from "./Manager.ts";
 import * as TerminalAgentService from "./TerminalAgentService.ts";

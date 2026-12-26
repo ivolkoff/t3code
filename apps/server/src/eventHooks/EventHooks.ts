@@ -1,16 +1,15 @@
 import { makeForegroundWorkTracker } from "../orchestration-v2/foregroundWork.ts";
 import type { AgentAwarenessThread } from "../orchestration-v2/ProjectionStore.ts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   EventHook,
   EventHookEvent,
   EventHookRun,
   EventHookRunOutcome,
   EventHookRunsResult,
   EventHookTestInput,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/eventHooks";
+
 import { type AgentAwarenessPhase, projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
 import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -237,7 +236,6 @@ const make = Effect.gen(function* () {
         timeoutBehavior: "timedOutResult",
         maxOutputBytes: MAX_OUTPUT_BYTES,
         outputMode: "truncate",
-        ignoreUnreadStdin: true,
       })
       .pipe(
         Effect.match({

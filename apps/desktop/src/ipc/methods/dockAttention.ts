@@ -1,4 +1,5 @@
-import { DesktopDockAttentionItems, type DesktopDockAttentionItem } from "@t3tools/contracts";
+import { DesktopDockAttentionItems, type DesktopDockAttentionItem } from "@t3tools/contracts/ipc";
+
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { promptLinkDeepLink } from "@t3tools/shared/promptLinks";
 import * as Effect from "effect/Effect";

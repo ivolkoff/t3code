@@ -1,9 +1,8 @@
-import type {
-  ComposerContextClipboardFragment,
-  ScopedThreadRef,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
-import type { ComposerContextRecord } from "@t3tools/contracts";
+import type { ComposerContextClipboardFragment } from "@t3tools/contracts/composerContextClipboard";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+
 import {
   threadContextRecord,
   replaceComposerContextReferences,
@@ -16,7 +15,7 @@ import { formatMessageTimestamp } from "@t3tools/shared/messageTimestamp";
 import type { M } from "gt-i18n";
 
 export function messagePreviewLabel(
-  preview: import("@t3tools/contracts").MessagePreview,
+  preview: import("@t3tools/contracts/composerContext").MessagePreview,
   resolve: M = mSource,
 ) {
   const time = formatMessageTimestamp(preview.timestamp);

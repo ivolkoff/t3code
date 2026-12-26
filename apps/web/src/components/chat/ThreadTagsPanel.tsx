@@ -1,11 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { sortThreadTags, threadTagColor } from "@t3tools/client-runtime/state/threadTagStyles";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { PlusIcon, Settings2Icon, XIcon } from "lucide-react";

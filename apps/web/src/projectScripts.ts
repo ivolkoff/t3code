@@ -1,13 +1,13 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   MAX_SCRIPT_ID_LENGTH,
-  ProjectLucideIconName,
   SCRIPT_RUN_COMMAND_PATTERN,
   type KeybindingCommand,
-  type ProjectId,
-  type ProjectScript,
-  type ServerSettings,
-  type T3ProjectFileScript,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/keybindings";
+import { ProjectLucideIconName, type ProjectScript } from "@t3tools/contracts/project";
+import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { T3ProjectFileScript } from "@t3tools/contracts/t3ProjectFile";
+
 import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
 import * as Schema from "effect/Schema";
 const isScriptRunCommand = Schema.is(SCRIPT_RUN_COMMAND_PATTERN);

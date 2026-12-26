@@ -1,5 +1,5 @@
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
-  OrchestratorMcpFailure,
   TerminalMcpCloseInput,
   TerminalMcpCloseResult,
   TerminalMcpCursorResult,
@@ -13,8 +13,10 @@ import {
   TerminalMcpSendTextInput,
   TerminalMcpWaitInput,
   TerminalMcpWaitResult,
-} from "@t3tools/contracts";
-import { Tool, Toolkit } from "effect/ai";
+} from "@t3tools/contracts/terminalMcp";
+
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 
 import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Project from "../../../project/ProjectService.ts";

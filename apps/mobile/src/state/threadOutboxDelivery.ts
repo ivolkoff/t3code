@@ -2,6 +2,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { trimMessageText } from "@t3tools/shared/model";
 import { changeRequestTermKind } from "../lib/changeRequestTerm";
 import { errorDisplayMessage, messageReferenceError } from "@t3tools/client-runtime/errors";
+import { isBackgroundWorkRefusal } from "@t3tools/client-runtime/state/thread-execution";
 import * as Dialog from "../components/ui/Dialog";
 import {
   type EnvironmentProject,
@@ -14,17 +15,17 @@ import {
   reportAtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { threadFamilyRead, type ThreadFamilyRead } from "@t3tools/client-runtime/state/threads";
+import { currentThreadGroup } from "@t3tools/client-runtime/state/thread-groups";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { CommandId, MessageId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
 import {
-  AuthOrchestrationOperateScope,
-  CommandId,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_RUNTIME_MODE,
-  MessageId,
-  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerPolicy";
+
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -32,7 +33,8 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Schema from "effect/Schema";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { messageSendState, restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";
 import { type M, getMessages, msg, select } from "gt-react-native";
 
@@ -86,6 +88,7 @@ import {
 import { environmentThreadShells, threadEnvironment, threadFamilies } from "./threads";
 import {
   appendComposerDraftAttachments,
+  clearComposerDraft,
   composerDraftsAtom,
   flushComposerDrafts,
   type ComposerDraft,
@@ -467,12 +470,21 @@ export const recoverEditedCreationAfterDelivery = Effect.fn("ThreadOutbox.recove
   },
 );
 
+interface RecoveryOptions {
+  readonly blockedByBackgroundWork?: boolean;
+  readonly restoreLinks?: boolean;
+}
+
 /**
  * Hands an undeliverable message back to its draft with the reason. "blocked" means the draft
  * cannot take it yet (attachment cap); "deferred" means an editor or newer write owns it.
  */
 export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejectedMessage")(
-  function* (queuedMessage: QueuedThreadMessage, message: string, restoreLinks = false) {
+  function* (
+    queuedMessage: QueuedThreadMessage,
+    message: string,
+    { blockedByBackgroundWork = false, restoreLinks = false }: RecoveryOptions = {},
+  ) {
     const draftKey = recoveryDraftKey(queuedMessage);
     const threadKey = scopedThreadKey(queuedMessage.environmentId, queuedMessage.threadId);
     const editing = () => isEditingQueuedMessage(queuedMessage.messageId);
@@ -494,7 +506,12 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
           removeThreadOutboxMessage(queuedMessage, revision, () => !editing()),
         );
         if (!removed) return "deferred" as const;
-        setThreadComposerError(threadKey, message, queuedMessage.messageId);
+        setThreadComposerError(
+          threadKey,
+          message,
+          queuedMessage.messageId,
+          blockedByBackgroundWork,
+        );
         return "restored" as const;
       }
       yield* storage("load-drafts", queuedMessage.messageId, () => waitForComposerDraftsLoaded());
@@ -523,7 +540,12 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
           Effect.as("deferred" as const),
         );
       if (!queuedMessage.creation) {
-        setThreadComposerError(threadKey, message, queuedMessage.messageId);
+        setThreadComposerError(
+          threadKey,
+          message,
+          queuedMessage.messageId,
+          blockedByBackgroundWork,
+        );
       }
       stampRecoveryDraftProject(queuedMessage, draftKey);
       // The merge publishes even when persisting it fails, so the rollback is captured either way.
@@ -645,6 +667,7 @@ function stampRecoveryDraftProject(queuedMessage: QueuedThreadMessage, draftKey:
       projectId: queuedMessage.creation.projectId,
       createdAt: queuedMessage.createdAt,
     },
+    ...(queuedMessage.creation.group ? { group: queuedMessage.creation.group } : {}),
   });
 }
 
@@ -756,6 +779,7 @@ function reportCommandFailure(
   readonly action: "retry" | "restore";
   readonly message: string;
   readonly restoreLinks?: boolean;
+  readonly blockedByBackgroundWork: boolean;
 } | null {
   if (!AsyncResult.isFailure(commandResult)) {
     return null;
@@ -766,6 +790,7 @@ function reportCommandFailure(
     return {
       action: reason === "offline" ? "retry" : "restore",
       restoreLinks: true,
+      blockedByBackgroundWork: false,
       message: m(msg("Message preview unavailable. Retry or remove the link.")),
     };
   const action = logThreadOutboxDeliveryFailure({
@@ -782,6 +807,7 @@ function reportCommandFailure(
   return {
     action,
     message: errorDisplayMessage(error, m) ?? m(msg("The message could not be sent.")),
+    blockedByBackgroundWork: isBackgroundWorkRefusal(error),
   };
 }
 
@@ -862,9 +888,9 @@ export function createThreadOutboxDelivery(): {
   const restoreQueuedMessage = Effect.fn("ThreadOutbox.restoreQueuedMessage")(function* (
     queuedMessage: QueuedThreadMessage,
     message: string,
-    restoreLinks = false,
+    options?: RecoveryOptions,
   ) {
-    const result = yield* restoreRejectedQueuedMessage(queuedMessage, message, restoreLinks);
+    const result = yield* restoreRejectedQueuedMessage(queuedMessage, message, options);
     if (result === "retry") return yield* retryDelivery;
     if (result !== "blocked" || disposed || blockedRecoveries.has(queuedMessage.messageId)) {
       return;
@@ -914,7 +940,7 @@ export function createThreadOutboxDelivery(): {
       return yield* restoreQueuedMessage(
         queuedMessage,
         initialMessages(msg("Message preview unavailable. Retry or remove the link.")),
-        true,
+        { restoreLinks: true },
       );
     }
     const settings = resolveQueuedThreadSettings(queuedMessage, thread, serverConfig.providers);
@@ -953,7 +979,7 @@ export function createThreadOutboxDelivery(): {
         if (!hasAccess()) return;
         const failure = reportCommandFailure(queuedMessage, runtimeResult, "settings-sync", m);
         if (failure?.action === "restore") {
-          return yield* restoreQueuedMessage(queuedMessage, failure.message);
+          return yield* restoreQueuedMessage(queuedMessage, failure.message, failure);
         }
         return yield* retryDelivery;
       }
@@ -1061,7 +1087,11 @@ export function createThreadOutboxDelivery(): {
       );
       if (compactionFailure?.action === "retry") return yield* retryDelivery;
       if (compactionFailure?.action === "restore") {
-        return yield* restoreQueuedMessage(persistedMessage, compactionFailure.message);
+        return yield* restoreQueuedMessage(
+          persistedMessage,
+          compactionFailure.message,
+          compactionFailure,
+        );
       }
       if (!isQueuedMessagePayloadCurrent(persistedMessage, deliveryRevision)) return;
     }
@@ -1104,7 +1134,7 @@ export function createThreadOutboxDelivery(): {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
+      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure);
     }
     acknowledgedExistingThreadMessageIds.add(persistedMessage.messageId);
     const outcome = yield* completeQueuedMessageDelivery(
@@ -1140,7 +1170,7 @@ export function createThreadOutboxDelivery(): {
       return yield* restoreQueuedMessage(
         queuedMessage,
         initialMessages(msg("Message preview unavailable. Retry or remove the link.")),
-        true,
+        { restoreLinks: true },
       );
     }
     const settings = resolveQueuedThreadSettings(
@@ -1235,7 +1265,7 @@ export function createThreadOutboxDelivery(): {
       const failure = reportCommandFailure(queuedMessage, checkout, "start-turn", m);
       if (failure?.action === "retry") return yield* retryDelivery;
       if (failure?.action === "restore")
-        return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
+        return yield* restoreQueuedMessage(persistedMessage, failure.message, failure);
       if (!AsyncResult.isSuccess(checkout)) return yield* retryDelivery;
       if (!checkout.value.worktreePath || !checkout.value.isOnPullRequestHead) {
         const term = changeRequestTermKind(
@@ -1298,6 +1328,17 @@ export function createThreadOutboxDelivery(): {
           ...(workspace.repositories === undefined
             ? {}
             : { worktreeRepositories: workspace.repositories }),
+          ...(creation.group &&
+          appAtomRegistry.get(
+            serverEnvironment.threadGroupsEnabledAtom(queuedMessage.environmentId),
+          )
+            ? {
+                group: currentThreadGroup(
+                  creation.group,
+                  appAtomRegistry.get(environmentThreadShells.threadShellsAtom),
+                ),
+              }
+            : {}),
         },
         m,
       ),
@@ -1308,7 +1349,7 @@ export function createThreadOutboxDelivery(): {
       return yield* retryDelivery;
     }
     if (failure?.action === "restore") {
-      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure.restoreLinks);
+      return yield* restoreQueuedMessage(persistedMessage, failure.message, failure);
     }
     recordPendingThreadCreationOutcome({ kind: "delivered", message: persistedMessage });
     const outcome = yield* completeQueuedMessageDelivery(
@@ -1701,8 +1742,28 @@ export function createThreadOutboxDelivery(): {
   };
 }
 
+/** The outbox and drafts are separate files, so a kill during a send can leave the task in both. */
+export async function discardSentNewTaskDrafts(): Promise<void> {
+  const sentDraftKeys = Object.values(
+    appAtomRegistry.get(threadOutboxManager.queuedMessagesByThreadKeyAtom),
+  )
+    .flat()
+    .flatMap((message) => message.sourceDraftKey ?? []);
+  if (sentDraftKeys.length === 0) return;
+  await waitForComposerDraftsLoaded();
+  const drafts = appAtomRegistry.get(composerDraftsAtom);
+  const leftover = sentDraftKeys.filter((draftKey) => drafts[draftKey] !== undefined);
+  if (leftover.length === 0) return;
+  // The queued message owns the attachments.
+  for (const draftKey of leftover) clearComposerDraft(draftKey, { deferAttachmentCleanup: true });
+  await flushComposerDrafts();
+}
+
 function loadThreadOutbox(isActive: () => boolean): void {
   void threadOutboxManager.load().then(async (loaded) => {
+    void discardSentNewTaskDrafts().catch((error) => {
+      console.warn("[thread-outbox] could not discard sent drafts", error);
+    });
     if (loaded || !isActive()) return;
     const m = await getMessages();
     if (!isActive()) return;

@@ -1,9 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  isModifierPairShortcut,
-  type DesktopSnapShotShortcutAvailability,
-  type SnapShotKeyChord,
-} from "@t3tools/contracts";
+import { isModifierPairShortcut, type SnapShotKeyChord } from "@t3tools/contracts/settings";
+import type { DesktopSnapShotShortcutAvailability } from "@t3tools/contracts/ipc";
+
 import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
 

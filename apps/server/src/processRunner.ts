@@ -6,9 +6,9 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
-import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
+import type * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -31,6 +31,8 @@ export interface ProcessRunInput {
   readonly cwd?: string | undefined;
   readonly spawnCwd?: string | undefined;
   readonly timeout?: Duration.Input | undefined;
+  /** Waiting for the preceding poll counts against this call's timeout. */
+  readonly pollSemaphore?: Semaphore.Semaphore | undefined;
   readonly env?: NodeJS.ProcessEnv | undefined;
   readonly stdin?: string | undefined;
   /** Receives every stdout chunk, including bytes beyond the buffered output limit. */
@@ -42,8 +44,6 @@ export interface ProcessRunInput {
   readonly truncatedMarker?: string | undefined;
   /** Timed-out results discard partial stdout/stderr. */
   readonly timeoutBehavior?: "error" | "timedOutResult" | undefined;
-  /** A child may exit without reading stdin; its exit code still decides the result. */
-  readonly ignoreUnreadStdin?: boolean | undefined;
 }
 
 export interface ProcessRunOutput {
@@ -292,11 +292,6 @@ function finalizeRunProcess<R>(
   );
 }
 
-const isBrokenPipe = (error: PlatformError.PlatformError) => {
-  const cause = "cause" in error.reason ? error.reason.cause : undefined;
-  return Predicate.hasProperty(cause, "code") && cause.code === "EPIPE";
-};
-
 const commandName = (command: string) => command.replace(/^.*[\\/]/, "");
 
 const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
@@ -304,6 +299,9 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
   input: ProcessRunInput,
 ): Effect.fn.Return<ProcessRunOutput, ProcessRunError, Scope.Scope> {
   yield* Effect.annotateCurrentSpan("process.command", commandName(input.command));
+  // Register first so reverse-order cleanup holds the permit until the child exits,
+  // even if the caller has already timed out and detached cleanup.
+  if (input.pollSemaphore) yield* input.pollSemaphore.takeScoped(1);
   const maxOutputBytes = input.maxOutputBytes ?? DEFAULT_MAX_OUTPUT_BYTES;
   const outputMode = input.outputMode ?? "error";
   const truncatedMarker = input.truncatedMarker ?? "";
@@ -368,10 +366,6 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
     stdin === undefined
       ? Effect.void
       : Stream.run(Stream.encodeText(Stream.make(stdin)), child.stdin).pipe(
-          Effect.catchIf(
-            (cause) => input.ignoreUnreadStdin === true && isBrokenPipe(cause),
-            () => Effect.void,
-          ),
           Effect.mapError(
             (cause) =>
               new ProcessStdinError({
@@ -382,6 +376,16 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
                 stdinBytes: Buffer.byteLength(stdin),
                 cause,
               }),
+          ),
+          // A child that exits before reading all of stdin breaks the pipe. Its exit code and
+          // stderr say why, so the write only fails the run when the child cannot report.
+          Effect.catch((error) =>
+            child.exitCode.pipe(
+              Effect.matchEffect({
+                onFailure: () => Effect.fail(error),
+                onSuccess: () => Effect.void,
+              }),
+            ),
           ),
         );
 

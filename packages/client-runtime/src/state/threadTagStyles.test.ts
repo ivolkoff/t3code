@@ -1,4 +1,6 @@
-import { EnvironmentId, THREAD_TAG_COLORS } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { THREAD_TAG_COLORS } from "@t3tools/contracts/threadTags";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import {

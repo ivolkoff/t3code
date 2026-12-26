@@ -1,12 +1,11 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
-  type EnvironmentId,
   isListedThreadLineage,
   type OrchestrationV2ThreadShell,
-  type ScopedThreadRef,
-  type ThreadId,
-  ThreadTag,
-  threadTagKey,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { ThreadTag, threadTagKey } from "@t3tools/contracts/threadTags";
+
 import * as Schema from "effect/Schema";
 import { mSource, msg, type M } from "gt-i18n";
 

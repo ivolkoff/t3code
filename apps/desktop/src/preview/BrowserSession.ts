@@ -2,7 +2,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   DEFAULT_BROWSER_NATIVE_USER_AGENT_HOSTS,
   type BrowserNativeUserAgentHostEntry,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
+
 import type { Certificate, Session, WebContents } from "electron";
 import {
   app,
@@ -339,14 +340,6 @@ export const BrowserSessionGetSessionError = Schema.Union([
   BrowserSessionCreationError,
 ]);
 export type BrowserSessionGetSessionError = typeof BrowserSessionGetSessionError.Type;
-
-export const BrowserSessionError = Schema.Union([
-  BrowserSessionPartitionDerivationError,
-  BrowserSessionCreationError,
-  BrowserSessionStorageClearError,
-  BrowserSessionCacheClearError,
-]);
-export type BrowserSessionError = typeof BrowserSessionError.Type;
 
 export class BrowserSession extends Context.Service<
   BrowserSession,

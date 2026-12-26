@@ -1,13 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import {
-  ProviderDriverKind,
-  type AgentSessionListItem,
-  type AgentSessionSource,
-  type ScopedProjectRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { AgentSessionListItem, AgentSessionSource } from "@t3tools/contracts/agentSessions";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+
 import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 import { create } from "zustand";
@@ -17,7 +15,7 @@ import { readProject, subscribeProject, useProject } from "../state/entities";
 import { useEnvironmentQuery } from "../state/query";
 import { useAtomCommand } from "../state/use-atom-command";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { formatRelativeTimeLabel } from "../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { ProviderInstanceIcon } from "./chat/ProviderInstanceIcon";
 import { Button } from "./ui/button";
 import {
@@ -231,7 +229,7 @@ function SessionRow({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm">{session.title}</span>
         <span className="truncate text-muted-foreground text-xs">
-          {formatRelativeTimeLabel(session.lastActiveAt, undefined, messages)}
+          {formatRelativeTimeLabel(session.lastActiveAt, messages)}
           {session.branch ? ` · ${session.branch}` : ""}
           {session.threadDeleted ? ` · ${gt`Its T3 thread was deleted`}` : ""}
         </span>

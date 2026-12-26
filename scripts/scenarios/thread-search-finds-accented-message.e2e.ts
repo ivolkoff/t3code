@@ -16,7 +16,7 @@ test(
     await composer.press("Enter");
     await expect(screen.getByText("second fixture turn complete", { exact: false })).toBeVisible();
 
-    await screen.getByRole("combobox", "Search threads").fill("fermée ec");
+    await screen.getByRole("combobox", "Search threads, projects and tags").fill("fermée ec");
     await expect(screen.getByRole("listbox", "Thread search results")).toContainText(
       "École fermée",
     );

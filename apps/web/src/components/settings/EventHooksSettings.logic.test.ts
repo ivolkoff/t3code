@@ -1,4 +1,5 @@
-import type { EventHookRun } from "@t3tools/contracts";
+import type { EventHookRun } from "@t3tools/contracts/eventHooks";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { eventHookRunStatus } from "./EventHooksSettings.logic";

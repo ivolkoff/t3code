@@ -1,11 +1,13 @@
 import { useGT } from "gt-react-native";
 import { Pressable, ScrollView } from "react-native";
-import { threadTagKey } from "@t3tools/contracts";
+import { threadTagKey } from "@t3tools/contracts/threadTags";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Chip } from "../../components/ui/Chip";
 import { ListFilterMenu } from "../layout/workspace/ListFilterMenu";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
-import type { EnvironmentId } from "@t3tools/contracts";
+
 import type {
   HomeListFilterMenuEnvironment,
   HomeListFilterMenuProject,

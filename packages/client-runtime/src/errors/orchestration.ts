@@ -1,9 +1,10 @@
+import { OrchestrationDispatchCommandError } from "@t3tools/contracts/orchestrationDispatch";
 import {
-  OrchestrationDispatchCommandError,
-  OrchestrationV2DispatchCommandError,
-  MessagePreviewError,
   OrchestrationV2ThreadLaunchError,
-} from "@t3tools/contracts";
+  OrchestrationV2DispatchCommandError,
+} from "@t3tools/contracts/orchestrationV2";
+import { MessagePreviewError } from "@t3tools/contracts/composerContext";
+
 import * as Schema from "effect/Schema";
 
 const isOrchestrationDispatchCommandError = Schema.is(OrchestrationDispatchCommandError);

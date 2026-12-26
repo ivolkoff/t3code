@@ -1,7 +1,7 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 export type LinkedThreadRouteParams = {
-  readonly itemId?: import("@t3tools/contracts").TurnItemId;
+  readonly itemId?: import("@t3tools/contracts/baseSchemas").TurnItemId;
   readonly viaEnvironmentId: string;
   readonly environmentId: string;
   readonly threadId: string;
@@ -14,7 +14,7 @@ export const linkedThreadRouteParams = (
   thread: {
     readonly environmentId: EnvironmentId;
     readonly threadId: ThreadId;
-    readonly itemId?: import("@t3tools/contracts").TurnItemId;
+    readonly itemId?: import("@t3tools/contracts/baseSchemas").TurnItemId;
   },
   linked: { readonly viaEnvironmentId: EnvironmentId; readonly label: string },
   title: string | null,

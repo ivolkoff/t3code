@@ -4,7 +4,9 @@ import {
   THREAD_TAG_PALETTE,
   threadTagColor,
 } from "@t3tools/client-runtime/state/threadTagStyles";
-import type { EnvironmentId, ThreadTagColor } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadTagColor } from "@t3tools/contracts/threadTags";
+
 import { part, plural, useGT } from "gt-react";
 import type { CSSProperties } from "react";
 

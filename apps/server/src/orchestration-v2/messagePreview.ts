@@ -3,10 +3,9 @@ import {
   type MessageRef,
   type MessagePreview,
   type OrchestrationMessageContext,
-  CommandId,
-  type ThreadId,
-  type RunId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import { CommandId, type ThreadId, type RunId } from "@t3tools/contracts/baseSchemas";
+
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import * as Effect from "effect/Effect";

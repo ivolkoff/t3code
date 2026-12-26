@@ -83,7 +83,8 @@ vi.mock("electron", () => ({
   systemPreferences: { getMediaAccessStatus, askForMediaAccess },
 }));
 
-import { ClientSettingsSchema } from "@t3tools/contracts";
+import { ClientSettingsSchema } from "@t3tools/contracts/settings";
+
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as ElectronApp from "../electron/ElectronApp.ts";

@@ -1,4 +1,6 @@
-import type { EnvironmentId, MessageContextRecord } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { MessageContextRecord } from "@t3tools/contracts/composerContext";
+
 import { hostedMessageLink } from "@t3tools/shared/threadLinks";
 import { messageReferenceError } from "@t3tools/client-runtime/errors";
 import { restoreMessageLinks } from "@t3tools/client-runtime/thread-reference";

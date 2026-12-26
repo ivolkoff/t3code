@@ -5,7 +5,7 @@ import {
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { sortThreadTags } from "@t3tools/client-runtime/state/threadTagStyles";
-import type { ThreadTagStyle } from "@t3tools/contracts";
+import type { ThreadTagStyle } from "@t3tools/contracts/threadTags";
 
 const MAX_VISIBLE_TAGS = 2;
 

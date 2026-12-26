@@ -1,4 +1,5 @@
-import type { ClientSettings } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts/settings";
+
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
 
 const CHROME_PLATFORM_TOKENS = {

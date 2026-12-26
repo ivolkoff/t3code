@@ -5,12 +5,15 @@ import {
   TerminalMcpOpenResult,
   TerminalMcpReadResult,
   TerminalMcpWaitResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/terminalMcp";
+
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as Schema from "effect/Schema";
-import { Argument, Command, Flag } from "effect/cli";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
 
 import { projectLocationFlags } from "./config.ts";
 import { decodeThreadId, printJson, reportThreadErrors, withThreadTools } from "./thread.ts";

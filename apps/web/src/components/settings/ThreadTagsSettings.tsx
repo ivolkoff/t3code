@@ -6,14 +6,15 @@ import {
   threadTagColorLabel,
   withPresetThreadTags,
 } from "@t3tools/client-runtime/state/threadTagStyles";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import {
-  AuthSettingsWriteScope,
   THREAD_TAG_COLORS,
   threadTagKey,
-  type EnvironmentId,
   type ThreadTagColor,
   type ThreadTagStyle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadTags";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+
 import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";

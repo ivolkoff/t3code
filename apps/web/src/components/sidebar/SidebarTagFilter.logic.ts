@@ -1,4 +1,4 @@
-import { threadTagKey } from "@t3tools/contracts";
+import { threadTagKey } from "@t3tools/contracts/threadTags";
 
 // The prefix keeps a tag named "all" or like a project key from colliding with the project rows.
 const TAG_ITEM_PREFIX = "\u0000tag:";

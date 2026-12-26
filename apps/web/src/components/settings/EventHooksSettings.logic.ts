@@ -1,9 +1,9 @@
-import type { EventHookRun } from "@t3tools/contracts";
+import type { EventHookRun } from "@t3tools/contracts/eventHooks";
 
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 const formatDuration = (ms: number, resolve: MessageResolver) =>
   ms < 1_000
@@ -27,7 +27,7 @@ export function eventHookRunStatus(
   const parts = [
     run.test ? resolve(msg({ context: "a test run of a hook" })`Test`) : null,
     result,
-    formatRelativeTimeLabel(run.startedAt, nowMs, resolve),
+    formatRelativeTimeLabel(run.startedAt, resolve, nowMs),
   ];
   return {
     label: parts.filter(Boolean).join(" · "),

@@ -17,6 +17,7 @@ import {
   MIN_PANEL_ANIMATION_DURATION_MS,
   MIN_USAGE_LIMIT_BAR_HEIGHT,
 } from "@t3tools/contracts/settings";
+
 import {
   resolveSidebarStageBackdropVariant,
   type SidebarStageBackdropVariant,

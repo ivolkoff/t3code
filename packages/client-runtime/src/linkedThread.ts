@@ -1,12 +1,12 @@
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
-  PeerLinkClientPairingResult,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { PeerLinkClientPairingResult } from "@t3tools/contracts/peerLink";
+
 import * as Deferred from "effect/Deferred";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -39,7 +39,7 @@ import {
 
 /** A thread on a linked environment, read through the environment that holds the link. */
 export interface LinkedThreadTarget {
-  readonly itemId?: import("@t3tools/contracts").TurnItemId;
+  readonly itemId?: import("@t3tools/contracts/baseSchemas").TurnItemId;
   /** The environment this client is connected to, which reads the thread over its link. */
   readonly viaEnvironmentId: EnvironmentId;
   /** The linked environment the thread lives in. */

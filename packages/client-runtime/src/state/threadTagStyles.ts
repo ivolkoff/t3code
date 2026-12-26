@@ -1,9 +1,10 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  type EnvironmentId,
   type ThreadTagColor,
   type ThreadTagStyle,
   threadTagKey,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadTags";
+
 import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 import { collectThreadTags } from "./threadTagFilter.ts";

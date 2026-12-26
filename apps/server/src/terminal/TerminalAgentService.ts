@@ -1,15 +1,16 @@
-import {
-  OrchestratorMcpFailure,
-  type TerminalMcpCloseResult,
-  type TerminalMcpCursorResult,
-  type TerminalMcpListResult,
-  type TerminalMcpOpenResult,
-  type TerminalMcpReadResult,
-  type TerminalMcpSource,
-  type TerminalMcpWaitInput,
-  type TerminalMcpWaitResult,
-  type TerminalSessionStatus,
-} from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import type {
+  TerminalMcpCloseResult,
+  TerminalMcpCursorResult,
+  TerminalMcpListResult,
+  TerminalMcpOpenResult,
+  TerminalMcpReadResult,
+  TerminalMcpSource,
+  TerminalMcpWaitInput,
+  TerminalMcpWaitResult,
+} from "@t3tools/contracts/terminalMcp";
+import type { TerminalSessionStatus } from "@t3tools/contracts/terminal";
+
 import {
   projectScriptCwd,
   projectScriptRuntimeEnv,

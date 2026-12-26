@@ -1,4 +1,5 @@
-import { MessageId, PlanId, RunId } from "@t3tools/contracts";
+import { MessageId, RunId, PlanId } from "@t3tools/contracts/baseSchemas";
+
 import { describe, expect, it } from "vite-plus/test";
 import type { TimelineEntry } from "../../session-logic";
 import {

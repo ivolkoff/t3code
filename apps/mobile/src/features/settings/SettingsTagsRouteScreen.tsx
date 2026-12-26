@@ -1,13 +1,14 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
+import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import {
-  AuthSettingsWriteScope,
   THREAD_TAG_COLORS,
   threadTagKey,
-  type EnvironmentId,
   type ThreadTagColor,
   type ThreadTagStyle,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadTags";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+
 import { validateThreadTag } from "@t3tools/client-runtime/state/threadTagFilter";
 import {
   presetThreadTag,
@@ -17,7 +18,7 @@ import {
   THREAD_TAG_PALETTE,
   withPresetThreadTags,
 } from "@t3tools/client-runtime/state/threadTagStyles";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

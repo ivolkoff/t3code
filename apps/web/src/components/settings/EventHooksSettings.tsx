@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { type EventHook, EventHookEvent, type EventHookRun } from "@t3tools/contracts";
+import { type EventHook, EventHookEvent, type EventHookRun } from "@t3tools/contracts/eventHooks";
+
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { PlusIcon, Trash2Icon } from "lucide-react";

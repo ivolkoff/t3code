@@ -1,11 +1,14 @@
 import { hostedMessageLink } from "@t3tools/shared/threadLinks";
-import type { ScopedThreadRef, TurnItemId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { TimestampFormat } from "@t3tools/contracts/settings";
+
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { toastManager } from "../ui/toast";
 import { useMessages, useGT } from "gt-react";
 import { createContext, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
-import { type TimestampFormat } from "@t3tools/contracts/settings";
+
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 

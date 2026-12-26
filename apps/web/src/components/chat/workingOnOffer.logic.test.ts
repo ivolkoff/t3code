@@ -1,4 +1,6 @@
-import { ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { shouldOfferSettle, type WorkingOnOfferThread } from "./workingOnOffer.logic";
