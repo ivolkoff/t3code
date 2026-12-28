@@ -1419,7 +1419,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         props.layout[line].some((token) => token.id === "title") &&
         props.layout[line].some((token) => token.id === "spacer"),
     );
-  // Cards can let a long title wrap onto a second line; slim rows stay one line.
+  // Cards can let a long title wrap onto a second line; slim and folder rows stay one line.
   const titleWraps =
     variant === "card" &&
     (["top", "middle", "bottom"] as const).some((line) =>
@@ -1806,7 +1806,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       .map((item) => <Fragment key={item.token.key}>{item.node}</Fragment>);
   };
   const workingOn = thread.workingOn || null;
-  const hasTags = (thread.tags?.length ?? 0) > 0;
+  const tagChips = thread.tags?.length ? (
+    <ThreadTagChips environmentId={thread.environmentId} tags={thread.tags} />
+  ) : null;
   const titleLine =
     (["top", "middle", "bottom"] as const).find((line) =>
       props.layout[line].some((token) => token.id === "title"),
@@ -1890,7 +1892,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         },
   );
   const middleFolds = resolvedLines.middle === null;
-  const bottomFolds = resolvedLines.bottom === null && workingOn === null && !hasTags;
+  const bottomFolds = resolvedLines.bottom === null && workingOn === null && tagChips === null;
   const tokensFor = (line: "top" | "middle" | "bottom") => resolvedLines[line] ?? [];
   // A time that ends the top line sits in the status slot, where hover swaps it for row controls.
   // Read from the layout: agents folded in from another line join after it.
@@ -1909,6 +1911,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
+          !inFolderVariant &&
           (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
       )}
     >
@@ -1921,7 +1924,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         </span>
       ) : null}
       {renderLine("bottom", tokensFor("bottom"))}
-      {hasTags ? <ThreadTagChips environmentId={thread.environmentId} tags={thread.tags} /> : null}
+      {tagChips}
     </div>
   );
   const titleLineItems = renderLine("middle", tokensFor("middle"));
@@ -2063,7 +2066,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline && shows("projectIcon") ? projectFavicon : null}
             {draftIndicator}
             {title}
-            <ThreadTagChips environmentId={thread.environmentId} tags={thread.tags} />
+            {multiline ? null : tagChips}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
